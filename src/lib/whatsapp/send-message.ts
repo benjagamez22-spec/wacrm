@@ -36,6 +36,8 @@ import {
 } from '@/lib/whatsapp/interactive';
 import { decrypt, encrypt, isLegacyFormat } from '@/lib/whatsapp/encryption';
 import { supabaseAdmin } from '@/lib/flows/admin-client';
+import { zernioHandlesWhatsApp } from '@/lib/zernio/client';
+import { sendViaZernio, ZernioSendError } from '@/lib/zernio/send';
 import {
   sanitizePhoneForMeta,
   isValidE164,
@@ -227,6 +229,37 @@ export async function sendMessageToConversation(
 
   if (convError || !conversation) {
     throw new SendMessageError('not_found', 'Conversation not found', 404);
+  }
+
+  // ── Rama de Zernio (opción B) ────────────────────────────────────
+  //
+  // Va aquí, antes de todo lo de WhatsApp, por dos razones:
+  //
+  //   1. Un contacto de Instagram o Messenger no tiene teléfono, y la
+  //      validación E164 de abajo lo rechazaría con "Contact phone number
+  //      not found".
+  //   2. En la opción B el WhatsApp también sale por Zernio, así que no hay
+  //      `whatsapp_config` que cargar.
+  //
+  // `USE_ZERNIO_FOR_WHATSAPP=false` devuelve WhatsApp al camino nativo sin
+  // tocar código (decisión D-004 en `DECISIONES.md`).
+  if (conversation.channel !== 'whatsapp' || zernioHandlesWhatsApp()) {
+    try {
+      return await sendViaZernio(db, conversation, {
+        conversationId,
+        messageType,
+        contentText,
+        mediaUrl,
+        filename,
+      });
+    } catch (error) {
+      // El llamador solo sabe mapear `SendMessageError`; se traduce para que
+      // el 400 de "fuera de la ventana" llegue al operador con su mensaje.
+      if (error instanceof ZernioSendError) {
+        throw new SendMessageError(error.code, error.message, error.status);
+      }
+      throw error;
+    }
   }
 
   const contact = conversation.contact;
