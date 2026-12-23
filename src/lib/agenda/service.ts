@@ -41,6 +41,7 @@ import {
   type AgendaOffer,
   type AppointmentStatus,
 } from './rules';
+import { syncAppointmentToGoogle } from './google-sync';
 
 export type AgendaSource = 'agent' | 'operator' | 'voice';
 
@@ -740,8 +741,14 @@ export async function bookFromOffer(
     throw internal('no se pudo guardar la cita', error);
   }
   const contact = await getContactSummary(db, contactId);
+  const appointment = data as AppointmentRow;
+  try {
+    await syncAppointmentToGoogle(accountId, appointment.id);
+  } catch {
+    // Google is a mirror: an appointment must still succeed if the sync fails.
+  }
   return serializeAppointment(
-    data as AppointmentRow,
+    appointment,
     { id: resource.id, name: resource.name, timezone: resource.timezone },
     contact
   );
@@ -843,6 +850,12 @@ export async function rescheduleFromOffer(
     throw internal('no se pudo reagendar la cita', error);
   }
   const contact = await getContactSummary(db, old.contact_id);
+  try {
+    await syncAppointmentToGoogle(accountId, old.id);
+    await syncAppointmentToGoogle(accountId, (data as AppointmentRow).id);
+  } catch {
+    // Google is a mirror: a reschedule must still succeed if the sync fails.
+  }
   return serializeAppointment(
     data as AppointmentRow,
     { id: resource.id, name: resource.name, timezone: resource.timezone },
@@ -874,6 +887,11 @@ export async function cancelAppointment(
   const row = data as AppointmentRow;
   const resource = await getResourceSummary(db, accountId, row.resource_id);
   const contact = await getContactSummary(db, row.contact_id);
+  try {
+    await syncAppointmentToGoogle(accountId, row.id);
+  } catch {
+    // Google is a mirror: a cancellation must still succeed if the sync fails.
+  }
   return serializeAppointment(row, resource, contact);
 }
 

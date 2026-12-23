@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   AlertCircle,
@@ -42,6 +42,31 @@ interface ContactRow {
   phone: string | null;
 }
 
+interface BlockRow {
+  id: string;
+  resource_id: string;
+  starts_at: string;
+  ends_at: string;
+  reason: string | null;
+  google_event_id: string | null;
+}
+
+interface GoogleCalendarStatus {
+  configured: boolean;
+  connected: boolean;
+  can_manage: boolean;
+  google_email: string | null;
+  calendar_summary: string | null;
+  last_sync_at: string | null;
+  last_error: string | null;
+}
+
+type AgendaItem =
+  | { kind: "appointment"; startsAt: string; appointment: AppointmentRow }
+  | { kind: "block"; startsAt: string; block: BlockRow };
+
+type AgendaNotice = { kind: "success" | "error"; text: string };
+
 function dayLabel(date: string, today: string): string {
   if (date === today) return "Today";
   const label = new Intl.DateTimeFormat("en-US", {
@@ -62,6 +87,11 @@ export default function AgendaPage() {
   const [contacts, setContacts] = useState<Record<string, ContactRow>>({});
   const [timezone, setTimezone] = useState(DEFAULT_TIMEZONE);
   const [today, setToday] = useState("");
+  const [blocks, setBlocks] = useState<BlockRow[]>([]);
+  const [googleStatus, setGoogleStatus] = useState<GoogleCalendarStatus | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [notice, setNotice] = useState<AgendaNotice | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -89,6 +119,14 @@ export default function AgendaPage() {
       if (appointmentError) throw appointmentError;
       const rows = (appointmentRows ?? []) as AppointmentRow[];
 
+      const { data: blockRows, error: blockError } = await supabase
+        .from("agenda_blocks")
+        .select("id, resource_id, starts_at, ends_at, reason, google_event_id")
+        .gte("starts_at", fromIso)
+        .lt("starts_at", toIso)
+        .order("starts_at", { ascending: true });
+      if (blockError) throw blockError;
+
       const contactIds = [...new Set(rows.map((r) => r.contact_id))];
       const contactMap: Record<string, ContactRow> = {};
       if (contactIds.length > 0) {
@@ -105,6 +143,7 @@ export default function AgendaPage() {
       setResources(activeResources);
       setContacts(contactMap);
       setAppointments(rows);
+      setBlocks((blockRows ?? []) as BlockRow[]);
       setTimezone(tz);
       setToday(todayDate);
     } catch (err) {
@@ -114,23 +153,156 @@ export default function AgendaPage() {
     }
   }, [supabase]);
 
+  const loadGoogleStatus = useCallback(async () => {
+    setGoogleLoading(true);
+    try {
+      const res = await fetch("/api/integrations/google-calendar/status", {
+        cache: "no-store",
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        data?: GoogleCalendarStatus;
+      };
+      setGoogleStatus(res.ok && json.data ? json.data : null);
+    } catch {
+      setGoogleStatus(null);
+    } finally {
+      setGoogleLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     void load();
-  }, [load]);
+    void loadGoogleStatus();
+  }, [load, loadGoogleStatus]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const google = params.get("google");
+    if (!google) return;
+    if (google === "connected") {
+      setNotice({
+        kind: "success",
+        text: "Google Calendar connected. Your appointments and changes will now sync.",
+      });
+    } else if (google === "error") {
+      const reason = params.get("reason");
+      const messages: Record<string, string> = {
+        denied: "Google Calendar connection was cancelled.",
+        state: "The Google sign-in session expired. Please try connecting again.",
+        session: "Your session changed. Sign in again and retry.",
+        exchange: "Google did not accept the authorization. Check the OAuth client configuration.",
+        save: "Could not save the Google Calendar connection.",
+        callback: "Could not complete the Google Calendar connection.",
+      };
+      setNotice({
+        kind: "error",
+        text: messages[reason ?? ""] ?? "Could not connect Google Calendar.",
+      });
+    }
+    params.delete("google");
+    params.delete("reason");
+    const qs = params.toString();
+    window.history.replaceState(
+      {},
+      "",
+      `${window.location.pathname}${qs ? `?${qs}` : ""}`
+    );
+  }, []);
+
+  async function syncNow() {
+    setSyncing(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/integrations/google-calendar/sync", {
+        method: "POST",
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        data?: { pulled?: number };
+      };
+      if (!res.ok) {
+        throw new Error(json.error ?? "Could not sync Google Calendar.");
+      }
+      await Promise.all([load(), loadGoogleStatus()]);
+      setNotice({
+        kind: "success",
+        text: `Google Calendar sync complete (${json.data?.pulled ?? 0} events checked).`,
+      });
+    } catch (err) {
+      setNotice({
+        kind: "error",
+        text: err instanceof Error ? err.message : "Could not sync Google Calendar.",
+      });
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function disconnectGoogle() {
+    if (
+      !window.confirm(
+        "Disconnect Google Calendar? Events already copied to Google will stay there."
+      )
+    ) {
+      return;
+    }
+    setSyncing(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/integrations/google-calendar/connection", {
+        method: "DELETE",
+      });
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        throw new Error(json.error ?? "Could not disconnect Google Calendar.");
+      }
+      await Promise.all([load(), loadGoogleStatus()]);
+      setNotice({ kind: "success", text: "Google Calendar disconnected." });
+    } catch (err) {
+      setNotice({
+        kind: "error",
+        text:
+          err instanceof Error
+            ? err.message
+            : "Could not disconnect Google Calendar.",
+      });
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   const groups = useMemo(() => {
-    const map = new Map<string, AppointmentRow[]>();
+    const map = new Map<string, AgendaItem[]>();
     for (const appointment of appointments) {
       const date = formatLocalDateTime(
         new Date(appointment.starts_at),
         timezone
       ).date;
+      const item: AgendaItem = {
+        kind: "appointment",
+        startsAt: appointment.starts_at,
+        appointment,
+      };
       const list = map.get(date);
-      if (list) list.push(appointment);
-      else map.set(date, [appointment]);
+      if (list) list.push(item);
+      else map.set(date, [item]);
+    }
+    for (const block of blocks) {
+      const date = formatLocalDateTime(new Date(block.starts_at), timezone).date;
+      const item: AgendaItem = {
+        kind: "block",
+        startsAt: block.starts_at,
+        block,
+      };
+      const list = map.get(date);
+      if (list) list.push(item);
+      else map.set(date, [item]);
+    }
+    for (const items of map.values()) {
+      items.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
     }
     return [...map.entries()];
-  }, [appointments, timezone]);
+  }, [appointments, blocks, timezone]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
@@ -140,12 +312,15 @@ export default function AgendaPage() {
             Agenda
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Upcoming appointments for the next 30 days.
+            Appointments and Google Calendar events for the next 30 days.
           </p>
         </div>
         <Button
           variant="outline"
-          onClick={() => void load()}
+          onClick={() => {
+            void load();
+            void loadGoogleStatus();
+          }}
           disabled={loading}
         >
           {loading ? (
@@ -166,14 +341,108 @@ export default function AgendaPage() {
         </Card>
       )}
 
-      {loading && appointments.length === 0 ? (
+      {notice && (
+        <Card>
+          <CardContent
+            className={`flex items-center gap-2 py-4 text-sm ${
+              notice.kind === "error" ? "text-destructive" : "text-foreground"
+            }`}
+          >
+            {notice.kind === "error" ? (
+              <AlertCircle className="h-4 w-4" />
+            ) : (
+              <CalendarDays className="h-4 w-4" />
+            )}
+            {notice.text}
+          </CardContent>
+        </Card>
+      )}
+
+      {googleLoading ? (
+        <Card>
+          <CardContent className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Loading Google Calendar...
+          </CardContent>
+        </Card>
+      ) : googleStatus ? (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                <p className="text-sm font-medium text-foreground">
+                  Google Calendar
+                </p>
+                <Badge variant={googleStatus.connected ? "secondary" : "outline"}>
+                  {googleStatus.connected ? "Connected" : "Not connected"}
+                </Badge>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {googleStatus.connected
+                  ? `Connected as ${googleStatus.google_email ?? "Google account"}${googleStatus.calendar_summary ? ` · ${googleStatus.calendar_summary}` : ""}`
+                  : googleStatus.configured
+                    ? "Connect to sync appointments both ways."
+                    : "Google Calendar OAuth is not configured on this server."}
+              </p>
+              {googleStatus.connected && googleStatus.last_sync_at && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Last sync: {new Date(googleStatus.last_sync_at).toLocaleString()}
+                </p>
+              )}
+              {googleStatus.last_error && (
+                <p className="mt-1 text-xs text-destructive">
+                  {googleStatus.last_error}
+                </p>
+              )}
+            </div>
+            {googleStatus.can_manage ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {googleStatus.connected ? (
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => void syncNow()}
+                      disabled={syncing}
+                    >
+                      {syncing ? "Syncing..." : "Sync now"}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() => void disconnectGoogle()}
+                      disabled={syncing}
+                    >
+                      Disconnect
+                    </Button>
+                  </>
+                ) : googleStatus.configured ? (
+                  <a
+                    href="/api/integrations/google-calendar/connect"
+                    className={buttonVariants({ size: "sm" })}
+                  >
+                    Connect Google Calendar
+                  </a>
+                ) : null}
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                {googleStatus.connected
+                  ? "Managed by an admin"
+                  : "Ask an admin to connect"}
+              </span>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {loading && appointments.length === 0 && blocks.length === 0 ? (
         <Card>
           <CardContent className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
             Loading appointments...
           </CardContent>
         </Card>
-      ) : appointments.length === 0 ? (
+      ) : appointments.length === 0 && blocks.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
             <CalendarDays className="h-10 w-10 text-muted-foreground/60" />
@@ -196,7 +465,54 @@ export default function AgendaPage() {
               </div>
               <Card>
                 <CardContent className="divide-y divide-border p-0">
-                  {items.map((appointment) => {
+                  {items.map((item) => {
+                    if (item.kind === "block") {
+                      const block = item.block;
+                      const start = formatLocalDateTime(
+                        new Date(block.starts_at),
+                        timezone
+                      );
+                      const end = formatLocalDateTime(
+                        new Date(block.ends_at),
+                        timezone
+                      );
+                      const resource = resources.find(
+                        (r) => r.id === block.resource_id
+                      );
+                      const isGoogle = Boolean(block.google_event_id);
+                      const allDay =
+                        start.time === "00:00" &&
+                        end.time === "00:00" &&
+                        start.date !== end.date;
+                      return (
+                        <div
+                          key={`block-${block.id}`}
+                          className="flex flex-wrap items-center gap-3 px-4 py-3"
+                        >
+                          <div className="flex w-20 shrink-0 items-center gap-1.5">
+                            <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                            <span className="font-mono text-sm text-foreground">
+                              {allDay ? "All day" : start.time}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-foreground">
+                              {block.reason?.trim() ||
+                                (isGoogle ? "Google Calendar event" : "Blocked")}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {resource ? resource.name : "Agenda"}
+                              {!allDay ? ` · until ${end.time}` : ""}
+                            </p>
+                          </div>
+                          <Badge variant={isGoogle ? "outline" : "secondary"}>
+                            {isGoogle ? "Google Calendar" : "Blocked"}
+                          </Badge>
+                        </div>
+                      );
+                    }
+
+                    const appointment = item.appointment;
                     const start = formatLocalDateTime(
                       new Date(appointment.starts_at),
                       timezone
