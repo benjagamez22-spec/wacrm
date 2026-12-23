@@ -23,6 +23,7 @@ import {
   sourceFromBody,
   unwrapToolRequest,
 } from '@/lib/agenda/http';
+import { linkRetellCallToContact } from '@/lib/voice/call-link';
 
 export async function GET(request: Request) {
   try {
@@ -62,6 +63,14 @@ export async function POST(request: Request) {
       notes: optionalString(args.notes, 'notes'),
       source: sourceFromBody(args.source) ?? (fromRetell ? 'voice' : null),
     });
+    await linkRetellCallToContact(
+      ctx.supabase,
+      ctx.accountId,
+      ctx.keyId,
+      call,
+      phone,
+      appointment.contact_id
+    );
     return ok(appointment, 201);
   } catch (error) {
     return agendaErrorResponse(error);

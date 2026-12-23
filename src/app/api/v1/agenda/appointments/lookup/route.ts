@@ -16,6 +16,7 @@ import {
   readJsonObject,
   unwrapToolRequest,
 } from '@/lib/agenda/http';
+import { linkRetellCallToContact } from '@/lib/voice/call-link';
 
 export async function POST(request: Request) {
   try {
@@ -31,6 +32,15 @@ export async function POST(request: Request) {
       order: 'asc',
       limit: 5,
     });
+    const first = appointments[0];
+    await linkRetellCallToContact(
+      ctx.supabase,
+      ctx.accountId,
+      ctx.keyId,
+      call,
+      first?.contact?.phone ?? phone,
+      first?.contact_id ?? null
+    );
     return ok(appointments);
   } catch (error) {
     return agendaErrorResponse(error);

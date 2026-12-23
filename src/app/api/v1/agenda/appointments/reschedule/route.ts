@@ -12,17 +12,19 @@ import { ok } from '@/lib/api/v1/respond';
 import { AgendaError, rescheduleFromOffer } from '@/lib/agenda/service';
 import {
   agendaErrorResponse,
+  callerPhoneFromCall,
   optionalString,
   readJsonObject,
   sourceFromBody,
   unwrapToolRequest,
 } from '@/lib/agenda/http';
+import { linkRetellCallToContact } from '@/lib/voice/call-link';
 
 export async function POST(request: Request) {
   try {
     const ctx = await requireApiKey(request, 'agenda:write');
     const raw = await readJsonObject(request);
-    const { args, fromRetell } = unwrapToolRequest(raw);
+    const { args, call, fromRetell } = unwrapToolRequest(raw);
     const appointmentId = optionalString(args.appointment_id, 'appointment_id');
     const offerId = optionalString(args.offer_id, 'offer_id');
     const startsAt = optionalString(args.starts_at, 'starts_at');
@@ -40,6 +42,14 @@ export async function POST(request: Request) {
         startsAt,
         source: sourceFromBody(args.source) ?? (fromRetell ? 'voice' : null),
       }
+    );
+    await linkRetellCallToContact(
+      ctx.supabase,
+      ctx.accountId,
+      ctx.keyId,
+      call,
+      appointment.contact?.phone ?? callerPhoneFromCall(call),
+      appointment.contact_id
     );
     return ok(appointment);
   } catch (error) {

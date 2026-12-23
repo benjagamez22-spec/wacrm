@@ -136,6 +136,7 @@ interface VoiceCallRow {
   id: string;
   account_id: string;
   call_id: string;
+  from_number: string | null;
   contact_id: string | null;
   conversation_id: string | null;
   transcript_saved_at: string | null;
@@ -226,9 +227,12 @@ async function resolveVoiceContact(
   agent: VoiceAgentRow,
   ownerUserId: string,
   call: JsonRecord,
-  callId: string
+  callId: string,
+  fallbackPhone: string | null = null
 ): Promise<string> {
-  const phone = phoneFromCall(call);
+  const fallback = fallbackPhone?.trim() ?? '';
+  const phone =
+    phoneFromCall(call) || (fallback && isValidE164(fallback) ? fallback : null);
   if (phone) {
     const contact = await findOrCreateContact(db, agent.account_id, ownerUserId, {
       phone,
@@ -509,7 +513,16 @@ export async function processRetellWebhook(
 
   let contactId = row.contact_id;
   if (!contactId) {
-    contactId = await resolveVoiceContact(db, agent, ownerUserId, call, callId);
+    // A web call may already have learned the caller's phone through an
+    // agenda tool. Use that before falling back to a synthetic contact.
+    contactId = await resolveVoiceContact(
+      db,
+      agent,
+      ownerUserId,
+      call,
+      callId,
+      row.from_number
+    );
     const { error } = await db
       .from('voice_calls')
       .update({ contact_id: contactId })
