@@ -301,7 +301,7 @@ export default function AgendaPage() {
     for (const items of map.values()) {
       items.sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
     }
-    return [...map.entries()];
+    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [appointments, blocks, timezone]);
 
   return (
@@ -380,7 +380,7 @@ export default function AgendaPage() {
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {googleStatus.connected
-                  ? `Connected as ${googleStatus.google_email ?? "Google account"}${googleStatus.calendar_summary ? ` · ${googleStatus.calendar_summary}` : ""}`
+                  ? `Connected as ${googleStatus.google_email ?? "Google account"}${googleStatus.calendar_summary && googleStatus.calendar_summary !== googleStatus.google_email ? ` · ${googleStatus.calendar_summary}` : ""}`
                   : googleStatus.configured
                     ? "Connect to sync appointments both ways."
                     : "Google Calendar OAuth is not configured on this server."}
