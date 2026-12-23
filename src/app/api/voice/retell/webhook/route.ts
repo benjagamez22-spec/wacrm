@@ -49,7 +49,10 @@ export async function POST(request: Request) {
     console.error('[voice/webhook] no se pudo leer voice_agents:', error);
     return new NextResponse(null, { status: 500 });
   }
-  if (!agent) return new NextResponse(null, { status: 401 });
+  if (!agent) {
+    console.warn('[voice/webhook] agente desconocido:', agentId);
+    return new NextResponse(null, { status: 401 });
+  }
 
   let apiKey: string;
   try {
@@ -61,6 +64,9 @@ export async function POST(request: Request) {
 
   const signature = request.headers.get('x-retell-signature');
   if (!verifyRetellSignature(raw, signature, apiKey)) {
+    console.warn(
+      `[voice/webhook] firma inválida (header ${signature ? 'presente' : 'ausente'}) para agente ${agentId}`
+    );
     return new NextResponse(null, { status: 401 });
   }
 
