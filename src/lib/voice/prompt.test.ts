@@ -56,6 +56,12 @@ describe('buildVoicePrompt', () => {
     expect(prompt).not.toMatch(/derivar_cita|transferir_llamada/);
   });
 
+  it('requires digit-by-digit confirmation before using a dictated phone', () => {
+    expect(prompt).toMatch(/dígito por dígito/i);
+    expect(prompt).toMatch(/confirmación explícita/i);
+    expect(prompt).toMatch(/Nunca envíes el texto literal/i);
+  });
+
   it('mentions the transfer tool only when it is enabled', () => {
     const withTransfer = buildVoicePrompt({
       clinicName: 'Clínica Demo',

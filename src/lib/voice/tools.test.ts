@@ -52,6 +52,15 @@ describe('buildVoiceTools', () => {
     }
   });
 
+  it('requires a confirmed phone and rejects the literal dynamic placeholder', () => {
+    for (const name of ['agendar_cita', 'consultar_citas', 'reagendar_cita', 'cancelar_cita', 'tomar_recado']) {
+      const description = byName(name).parameters.properties.phone.description;
+      expect(description).toMatch(/confirm/i);
+      expect(description).toMatch(/dígito/i);
+      expect(description).toContain('{{user_number}}');
+    }
+  });
+
   it('includes an end-call tool and no transfer tool by default', () => {
     const end = byName('finalizar_llamada');
     expect(end.type).toBe('end_call');

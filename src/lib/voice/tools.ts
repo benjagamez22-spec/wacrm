@@ -56,7 +56,7 @@ export function buildVoiceTools(options: VoiceToolsOptions): VoiceTool[] {
   const phoneProperty: JsonSchemaProperty = {
     type: 'string',
     description:
-      'Solo si el sistema no te dio el número de quien llama (por ejemplo, una llamada web). Normalmente no lo uses: el sistema toma el número de la llamada.',
+      'Solo si el sistema no te dio el número de quien llama (por ejemplo, una llamada web). Si lo pides, repítelo dígito por dígito y espera a que la persona lo confirme antes de enviarlo. Nunca envíes un valor con llaves como "{{user_number}}" ni inventes dígitos.',
   };
 
   const custom = (
