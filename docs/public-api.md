@@ -50,6 +50,8 @@ it. Grant the minimum.
 | `conversations:read` | List and read conversations              |
 | `broadcasts:send`    | Launch broadcast campaigns               |
 | `webhooks:manage`    | Register and manage outbound webhooks    |
+| `agenda:read`        | Read availability, appointments, messages, resources and services |
+| `agenda:write`       | Book, reschedule and cancel appointments; take messages |
 
 A key with **no scopes** still authenticates and can call
 `GET /api/v1/me` — useful for verifying a key works.
@@ -262,6 +264,112 @@ Invalid phone numbers are dropped and counted as `rejected`. Response
 Broadcast status + counts. Scope: `broadcasts:send`. `status` moves
 `sending` → `sent`; `delivered_count` / `read_count` keep climbing as
 Meta delivery webhooks arrive. `404` for another account's broadcast.
+
+## Agenda
+
+The agenda lives in wacrm (migration `041_agenda.sql`). An agent
+(voice, WhatsApp or a script) reads availability, then books one of the
+slots that were actually offered. Offers expire after **30 minutes** and
+are intentionally not addressable across accounts.
+
+Scopes: `agenda:read` for the GET/POST availability calls and the list
+endpoints, `agenda:write` for appointments and messages.
+
+### `POST /api/v1/agenda/availability`
+
+Body (all optional except a date window):
+
+```jsonc
+{
+  "date": "2026-12-30",          // one business-local day, OR:
+  "from": "2026-12-30",          // inclusive range, max 31 days
+  "to": "2027-01-05",
+  "resource_id": "…",            // optional if the account has one doctor
+  "resource": "Consultorio",     // or pick by name
+  "service": "Consulta",         // defaults to the first active service
+  "preferred_time": "16:00",     // optional HH:MM, picks the closest slots
+  "limit": 8                     // default 8, max 50
+}
+```
+
+Response (200):
+
+```jsonc
+{
+  "data": {
+    "resource": { "id": "…", "name": "Consultorio", "timezone": "America/Mexico_City" },
+    "service": "Consulta",
+    "duration_min": 30,
+    "timezone": "America/Mexico_City",
+    "dates": ["2026-12-30"],
+    "offer_id": "…",               // null when there are no free slots
+    "offer_expires_at": "2026-12-23T16:00:00.000Z",
+    "total_free": 13,
+    "limit": 8,
+    "slots": [
+      { "starts_at": "2026-12-30T15:00:00.000Z", "ends_at": "2026-12-30T15:30:00.000Z", "date": "2026-12-30", "time": "09:00", "weekday": 3 }
+    ]
+  }
+}
+```
+
+The dates are business-local dates; `starts_at`/`ends_at` are UTC
+instants and `date`/`time` are the same slots in the doctor's timezone.
+
+### `POST /api/v1/agenda/appointments`
+
+Scope `agenda:write`. Books a slot that belongs to a live `offer_id`:
+
+```jsonc
+{
+  "phone": "+525512345678",      // E.164; finds or creates the contact
+  "name": "Ana Pérez",
+  "offer_id": "…",
+  "starts_at": "2026-12-30T15:00:00.000Z",
+  "notes": "Primera vez"
+}
+```
+
+Returns `201` with the appointment (including local times and the
+contact). Errors: `400 not_offered` (the start time was not in that
+offer), `409 offer_expired`, `409 slot_unavailable` (the slot is no
+longer free), `409 slot_taken` (another booking won a race).
+
+### `GET /api/v1/agenda/appointments`
+
+Scope `agenda:read`. Query: `phone`, `contact_id`, `status`
+(`scheduled` | `rescheduled` | `cancelled` | `completed` | `no_show`),
+`from`/`to` (ISO instants, filtering by `starts_at`: `from <= starts_at
+< to`), `limit` (default 50, max 100) and `order` (`asc` default,
+`desc`). Always scoped to the key's account.
+
+### `PATCH /api/v1/agenda/appointments/{id}`
+
+Scope `agenda:write`. Reschedules atomically: the old row becomes
+`cancelled` and a new row becomes `rescheduled`. Body:
+`{ "offer_id": "…", "starts_at": "…" }`. The new slot must be a live
+offer for the **same** resource and service/duration. If the new slot
+collides, nothing changes — the old appointment stays in force.
+
+### `POST /api/v1/agenda/appointments/{id}/cancel`
+
+Scope `agenda:write`. Cancels an active appointment, keeps the row as
+history and frees the slot. Cancelling twice returns `409 not_active`.
+
+### `GET` / `POST /api/v1/agenda/messages`
+
+Recados (messages taken by the agent, usually outside office hours).
+POST body: `{ "phone": "…", "name": "…", "text": "…", "resource_id": "…" }`.
+GET accepts `?phone=` and `?limit=` (default 50, max 100). Scope
+`agenda:read` / `agenda:write`.
+
+### `GET /api/v1/agenda/resources`
+
+Scope `agenda:read`. Returns the active resources (doctors/consultorios)
+with their timezone and work hours, plus the active service catalog.
+The first call for an account lazily creates the default
+`Consultorio` (Mon–Fri 09:00–18:00, Sat 09:00–14:00, 30-minute slots,
+60-minute minimum notice) and the `Consulta` service (30 minutes).
 
 ## Pagination
 
