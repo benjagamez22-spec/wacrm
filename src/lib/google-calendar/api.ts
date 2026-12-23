@@ -195,7 +195,8 @@ export async function listGoogleCalendarEvents(
       params.timeMin = options.timeMin;
       params.timeMax = options.timeMax;
       params.singleEvents = 'true';
-      params.orderBy = 'startTime';
+      // Do NOT set orderBy here: Google omits nextSyncToken when orderBy
+      // is combined with a full events.list request.
     }
 
     const page = await googleFetch<{
