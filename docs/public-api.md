@@ -52,6 +52,7 @@ it. Grant the minimum.
 | `webhooks:manage`    | Register and manage outbound webhooks    |
 | `agenda:read`        | Read availability, appointments, messages, resources and services |
 | `agenda:write`       | Book, reschedule and cancel appointments; take messages |
+| `knowledge:read`     | Search the account AI knowledge base     |
 
 A key with **no scopes** still authenticates and can call
 `GET /api/v1/me` — useful for verifying a key works.
@@ -275,6 +276,14 @@ are intentionally not addressable across accounts.
 Scopes: `agenda:read` for the GET/POST availability calls and the list
 endpoints, `agenda:write` for appointments and messages.
 
+These endpoints (and `/api/v1/knowledge/search`) also accept Retell's
+custom-function envelope `{ "name": "…", "call": { … }, "args": { … } }`
+in addition to a flat JSON body. When the envelope is present, the
+caller's phone is read from `call.from_number` (falling back to
+`call.retell_llm_dynamic_variables.user_number`, `call.metadata.phone`
+and finally `args.phone`), and new appointments/messages are marked
+`created_by: "voice"`.
+
 ### `POST /api/v1/agenda/availability`
 
 Body (all optional except a date window):
@@ -363,6 +372,23 @@ POST body: `{ "phone": "…", "name": "…", "text": "…", "resource_id": "…"
 GET accepts `?phone=` and `?limit=` (default 50, max 100). Scope
 `agenda:read` / `agenda:write`.
 
+### `POST /api/v1/agenda/appointments/lookup`
+
+Scope `agenda:read`. Tool-friendly lookup of the caller's upcoming
+active appointments: finds the contact by the call phone (or
+`args.phone`) and returns up to five `scheduled`/`rescheduled` rows,
+earliest first.
+
+### `POST /api/v1/agenda/appointments/reschedule`
+
+Scope `agenda:write`. Body variant of the PATCH above for Retell:
+`{ "appointment_id": "…", "offer_id": "…", "starts_at": "…" }`.
+
+### `POST /api/v1/agenda/appointments/cancel`
+
+Scope `agenda:write`. Body variant of `/{id}/cancel` for Retell:
+`{ "appointment_id": "…" }`.
+
 ### `GET /api/v1/agenda/resources`
 
 Scope `agenda:read`. Returns the active resources (doctors/consultorios)
@@ -370,6 +396,28 @@ with their timezone and work hours, plus the active service catalog.
 The first call for an account lazily creates the default
 `Consultorio` (Mon–Fri 09:00–18:00, Sat 09:00–14:00, 30-minute slots,
 60-minute minimum notice) and the `Consulta` service (30 minutes).
+
+## Knowledge base
+
+### `POST /api/v1/knowledge/search`
+
+Scope `knowledge:read`. Searches the account's AI knowledge base
+(`ai_knowledge_documents` / `ai_knowledge_chunks`) for the Retell voice
+agent's `buscar_conocimiento` function. Body (flat or Retell envelope):
+`{ "query": "…", "limit": 5 }`; limit is clamped to 1–10. Uses semantic
+search when the account has an embeddings key and lexical full-text
+search otherwise. Response:
+
+```json
+{
+  "data": {
+    "query": "horario de atención",
+    "results": [{ "content": "Horario de atención: lunes a viernes…" }],
+    "count": 1,
+    "semantic": false
+  }
+}
+```
 
 ## Pagination
 

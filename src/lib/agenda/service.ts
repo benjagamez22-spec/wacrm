@@ -885,6 +885,8 @@ export interface ListAppointmentsParams {
   to?: string | null;
   limit?: number | null;
   order?: 'asc' | 'desc';
+  /** Only scheduled/rescheduled appointments. */
+  activeOnly?: boolean;
 }
 
 const APPOINTMENT_STATUSES: readonly AppointmentStatus[] = [
@@ -937,6 +939,9 @@ export async function listAppointments(
   let query = db.from('appointments').select('*').eq('account_id', accountId);
   if (contactId) query = query.eq('contact_id', contactId);
   if (params.status) query = query.eq('status', params.status);
+  if (params.activeOnly) {
+    query = query.in('status', [...ACTIVE_APPOINTMENT_STATUSES]);
+  }
   if (fromIso) query = query.gte('starts_at', fromIso);
   if (toIso) query = query.lt('starts_at', toIso);
   query = query

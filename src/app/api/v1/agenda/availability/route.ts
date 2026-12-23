@@ -15,21 +15,23 @@ import {
   optionalNumber,
   optionalString,
   readJsonObject,
+  unwrapToolRequest,
 } from '@/lib/agenda/http';
 
 export async function POST(request: Request) {
   try {
     const ctx = await requireApiKey(request, 'agenda:read');
-    const body = await readJsonObject(request);
+    const raw = await readJsonObject(request);
+    const { args } = unwrapToolRequest(raw);
     const result = await computeAvailability(ctx.supabase, ctx.accountId, {
-      date: optionalString(body.date, 'date'),
-      from: optionalString(body.from, 'from'),
-      to: optionalString(body.to, 'to'),
-      resourceId: optionalString(body.resource_id, 'resource_id'),
-      resource: optionalString(body.resource, 'resource'),
-      service: optionalString(body.service, 'service'),
-      preferredTime: optionalString(body.preferred_time, 'preferred_time'),
-      limit: optionalNumber(body.limit, 'limit'),
+      date: optionalString(args.date, 'date'),
+      from: optionalString(args.from, 'from'),
+      to: optionalString(args.to, 'to'),
+      resourceId: optionalString(args.resource_id, 'resource_id'),
+      resource: optionalString(args.resource, 'resource'),
+      service: optionalString(args.service, 'service'),
+      preferredTime: optionalString(args.preferred_time, 'preferred_time'),
+      limit: optionalNumber(args.limit, 'limit'),
     });
     const offer = await createOffer(ctx.supabase, ctx.accountId, result);
     return ok({

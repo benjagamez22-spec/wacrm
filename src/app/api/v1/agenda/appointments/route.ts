@@ -16,10 +16,12 @@ import {
 } from '@/lib/agenda/service';
 import {
   agendaErrorResponse,
+  callerPhoneFromCall,
   optionalNumber,
   optionalString,
   readJsonObject,
   sourceFromBody,
+  unwrapToolRequest,
 } from '@/lib/agenda/http';
 
 export async function GET(request: Request) {
@@ -44,20 +46,21 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const ctx = await requireApiKey(request, 'agenda:write');
-    const body = await readJsonObject(request);
-    const phone = optionalString(body.phone, 'phone');
-    const offerId = optionalString(body.offer_id, 'offer_id');
-    const startsAt = optionalString(body.starts_at, 'starts_at');
+    const raw = await readJsonObject(request);
+    const { args, call, fromRetell } = unwrapToolRequest(raw);
+    const phone = callerPhoneFromCall(call) ?? optionalString(args.phone, 'phone');
+    const offerId = optionalString(args.offer_id, 'offer_id');
+    const startsAt = optionalString(args.starts_at, 'starts_at');
     if (!phone) throw new AgendaError('bad_request', "Falta 'phone'.", 400);
     if (!offerId) throw new AgendaError('bad_request', "Falta 'offer_id'.", 400);
     if (!startsAt) throw new AgendaError('bad_request', "Falta 'starts_at'.", 400);
     const appointment = await bookFromOffer(ctx.supabase, ctx.accountId, {
       phone,
-      name: optionalString(body.name, 'name'),
+      name: optionalString(args.name, 'name'),
       offerId,
       startsAt,
-      notes: optionalString(body.notes, 'notes'),
-      source: sourceFromBody(body.source),
+      notes: optionalString(args.notes, 'notes'),
+      source: sourceFromBody(args.source) ?? (fromRetell ? 'voice' : null),
     });
     return ok(appointment, 201);
   } catch (error) {

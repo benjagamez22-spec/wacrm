@@ -1,0 +1,128 @@
+# Voz con Retell (F2)
+
+La voz vive en Retell; wacrm es el CRM que expone las herramientas HTTP
+de agenda y base de conocimiento y recibe el resultado de la llamada
+(D-016). El agente es un **Retell LLM** con *custom functions* que
+llaman a la API v1 de wacrm. No se usa custom LLM por WebSocket en esta
+fase.
+
+## Qué se crea
+
+- Un **Retell LLM** por cuenta con el prompt en español de México, el
+  saludo (con aviso de grabación) y las herramientas.
+- Un **agente** en Retell apuntando a ese LLM, con voz `retell-Andrea`,
+  idioma `es-419`, timezone y webhook.
+- Una **API key de wacrm** con scopes `agenda:read`, `agenda:write` y
+  `knowledge:read`; Retell la lleva en el header `Authorization` de
+  cada custom function. Se guarda cifrada en `voice_agents`.
+- Una fila en `voice_agents` (una por cuenta).
+
+Las herramientas:
+
+| Tool en Retell | Endpoint wacrm |
+|---|---|
+| `consultar_disponibilidad` | `POST /api/v1/agenda/availability` |
+| `agendar_cita` | `POST /api/v1/agenda/appointments` |
+| `consultar_citas` | `POST /api/v1/agenda/appointments/lookup` |
+| `reagendar_cita` | `POST /api/v1/agenda/appointments/reschedule` |
+| `cancelar_cita` | `POST /api/v1/agenda/appointments/cancel` |
+| `tomar_recado` | `POST /api/v1/agenda/messages` |
+| `buscar_conocimiento` | `POST /api/v1/knowledge/search` |
+| `finalizar_llamada` | tool nativa `end_call` |
+| `derivar_a_humano` | tool nativa `transfer_call` (solo con número de recepción) |
+
+Las herramientas reciben el envelope de Retell
+`{ name, call, args }`. El teléfono de quien llama sale de
+`call.from_number`; para una llamada web sin número se pide al llamante
+y se pasa en `args.phone`. El `offer_id` de la última consulta de
+disponibilidad se guarda como variable dinámica (`agenda_offer_id`) y
+se aplica automáticamente al agendar o reagendar; el modelo solo copia
+`starts_at` del horario elegido.
+
+## Requisitos
+
+1. Migración `042_voice_retell.sql` aplicada.
+2. `NEXT_PUBLIC_SITE_URL` apuntando a la URL **https pública** de wacrm
+   (Retell no puede llamar a `localhost`).
+3. `ENCRYPTION_KEY` (la misma de siempre) para cifrar la API key de
+   Retell y la de las herramientas.
+4. Una cuenta de Retell y una **API key con el badge de webhook**.
+   Retell solo permite verificar firmas de webhook con una key que tenga
+   ese badge; además debe poder administrar agentes y LLMs.
+
+## Alta / actualización
+
+Con sesión de administrador en wacrm:
+
+```http
+POST /api/voice/retell/provision
+Content-Type: application/json
+
+{
+  "api_key": "key_…",
+  "agent_name": "Sofía",
+  "clinic_name": "Clínica Demo",
+  "voice_id": "retell-Andrea",
+  "language": "es-419",
+  "transfer_number": "+529991234567",
+  "timezone": "America/Mexico_City"
+}
+```
+
+- `api_key` solo es obligatorio la primera vez; después se reutiliza la
+  guardada. Un número vacío conserva el valor guardado.
+- `greeting` es opcional. Si se manda, debe avisar que la llamada está
+  siendo grabada (LFPDPPP).
+- `transfer_number` es opcional; sin él, el agente toma un recado cuando
+  le piden hablar con una persona.
+- Si la cuenta ya tiene agente, se crea una versión borrador a partir de
+  la publicada, se actualizan agente + LLM y se publica. Las versiones
+  publicadas en Retell son inmutables.
+
+`GET /api/voice/retell` devuelve la configuración sin secretos
+(`agent_id`, `llm_id`, `phone_number`, `voice_id`, etc.).
+
+## Webhook
+
+El agente se crea con:
+
+- `webhook_url = https://<wacrm>/api/voice/retell/webhook`
+- `webhook_events = ["call_ended", "call_analyzed"]`
+- `opt_in_signed_url = true`
+
+Cada webhook se verifica con la API key de Retell de la cuenta
+(`X-Retell-Signature: v=<ms>,d=<hmac-sha256(rawBody + timestamp)>`,
+tolerancia ±5 min). Un evento inválido devuelve 401 sin escribir nada.
+
+Al procesar:
+
+- **`call_ended`**: crea/actualiza `voice_calls`, busca o crea el
+  contacto (por `from_number` o ficha sintética `channel='voice'` para
+  llamadas web), crea una conversación con `channel='voice'` y
+  `external_conversation_id = call_id`, y guarda la transcripción como
+  mensajes (roles `agent` / `customer`).
+- **`call_analyzed`**: guarda el resumen de Retell
+  (`call_analysis.call_summary`) en `voice_calls` y lo crea **una sola
+  vez** como nota en la ficha del contacto:
+  `📞 Resumen automático de la llamada`.
+- El procesamiento es idempotente: los reenvíos no duplican mensajes ni
+  notas.
+
+## Probar sin número
+
+Retell permite llamadas de prueba desde el navegador (Web Call). En una
+llamada web no hay `from_number`; el prompt pide el teléfono al llamante
+y las herramientas lo reciben en `args.phone`. La conversación queda en
+la bandeja en el canal `voice` y el resumen en la ficha del contacto.
+
+## Pendiente de esta fase
+
+- Número telefónico (EE. UU. de Retell para demo; Twilio MX cuando salga
+  el RFC) y atarlo al agente con `agent_version: "latest_published"`.
+- Herramienta de transferencia a recepción (se activa en el alta cuando
+  exista `transfer_number`; falta el número real).
+- Pantalla de ajustes de Voz en el panel; hoy el alta se hace por el
+  endpoint de administración.
+- Verificación de la llamada real de extremo a extremo cuando exista la
+  cuenta de Retell (el webhook y las herramientas ya se probaron con
+  eventos firmados de prueba).

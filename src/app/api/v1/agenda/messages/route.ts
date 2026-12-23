@@ -16,10 +16,12 @@ import {
 } from '@/lib/agenda/service';
 import {
   agendaErrorResponse,
+  callerPhoneFromCall,
   optionalNumber,
   optionalString,
   readJsonObject,
   sourceFromBody,
+  unwrapToolRequest,
 } from '@/lib/agenda/http';
 
 export async function GET(request: Request) {
@@ -39,17 +41,18 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const ctx = await requireApiKey(request, 'agenda:write');
-    const body = await readJsonObject(request);
-    const phone = optionalString(body.phone, 'phone');
-    const text = optionalString(body.text, 'text');
+    const raw = await readJsonObject(request);
+    const { args, call, fromRetell } = unwrapToolRequest(raw);
+    const phone = callerPhoneFromCall(call) ?? optionalString(args.phone, 'phone');
+    const text = optionalString(args.text, 'text');
     if (!phone) throw new AgendaError('bad_request', "Falta 'phone'.", 400);
     if (!text) throw new AgendaError('bad_request', "Falta 'text'.", 400);
     const message = await recordAgendaMessage(ctx.supabase, ctx.accountId, {
       phone,
-      name: optionalString(body.name, 'name'),
+      name: optionalString(args.name, 'name'),
       text,
-      resourceId: optionalString(body.resource_id, 'resource_id'),
-      source: sourceFromBody(body.source),
+      resourceId: optionalString(args.resource_id, 'resource_id'),
+      source: sourceFromBody(args.source) ?? (fromRetell ? 'voice' : null),
     });
     return ok(message, 201);
   } catch (error) {

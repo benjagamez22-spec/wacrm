@@ -23,6 +23,7 @@ export const API_SCOPES = [
   'webhooks:manage',
   'agenda:read',
   'agenda:write',
+  'knowledge:read',
 ] as const;
 
 export type ApiScope = (typeof API_SCOPES)[number];
@@ -38,6 +39,7 @@ export const SCOPE_DESCRIPTIONS: Record<ApiScope, string> = {
   'webhooks:manage': 'Register and manage outbound event webhooks',
   'agenda:read': 'Read agenda availability, appointments and messages',
   'agenda:write': 'Book, reschedule and cancel appointments; take messages',
+  'knowledge:read': 'Search the account AI knowledge base',
 };
 
 /** Type-narrow an unknown value into a valid `ApiScope`. */
