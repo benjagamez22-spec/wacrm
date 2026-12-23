@@ -34,7 +34,10 @@ Las herramientas:
 Las herramientas reciben el envelope de Retell
 `{ name, call, args }`. El teléfono de quien llama sale de
 `call.from_number`; para una llamada web sin número se pide al llamante
-y se pasa en `args.phone`. El `offer_id` de la última consulta de
+y se pasa en `args.phone`. En una llamada web el agente repite el
+teléfono dígito por dígito y espera a que la persona lo confirme antes
+de pasarlo a cualquier herramienta; nunca usa el placeholder
+`{{user_number}}` literal. El `offer_id` de la última consulta de
 disponibilidad se guarda como variable dinámica (`agenda_offer_id`) y
 se aplica automáticamente al agendar o reagendar; el modelo solo copia
 `starts_at` del horario elegido.
