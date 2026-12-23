@@ -39,6 +39,13 @@ disponibilidad se guarda como variable dinámica (`agenda_offer_id`) y
 se aplica automáticamente al agendar o reagendar; el modelo solo copia
 `starts_at` del horario elegido.
 
+En una llamada web, en cuanto una herramienta conoce el teléfono
+(agendar, dejar recado o consultar citas), wacrm guarda el enlace
+`call_id -> contact_id` en `voice_calls`. El webhook usa ese contacto
+para la conversación, la transcripción y el resumen. Solo si la llamada
+termina sin que se haya conocido el teléfono se crea una ficha
+sintética `Llamada web`.
+
 ## Requisitos
 
 1. Migración `042_voice_retell.sql` aplicada.
@@ -97,8 +104,9 @@ tolerancia ±5 min). Un evento inválido devuelve 401 sin escribir nada.
 Al procesar:
 
 - **`call_ended`**: crea/actualiza `voice_calls`, busca o crea el
-  contacto (por `from_number` o ficha sintética `channel='voice'` para
-  llamadas web), crea una conversación con `channel='voice'` y
+  contacto (por el `contact_id` que ya enlazó una herramienta, por
+  `from_number`, o ficha sintética `channel='voice'` como último
+  recurso), crea una conversación con `channel='voice'` y
   `external_conversation_id = call_id`, y guarda la transcripción como
   mensajes (roles `agent` / `customer`).
 - **`call_analyzed`**: guarda el resumen de Retell
@@ -112,8 +120,11 @@ Al procesar:
 
 Retell permite llamadas de prueba desde el navegador (Web Call). En una
 llamada web no hay `from_number`; el prompt pide el teléfono al llamante
-y las herramientas lo reciben en `args.phone`. La conversación queda en
-la bandeja en el canal `voice` y el resumen en la ficha del contacto.
+y las herramientas lo reciben en `args.phone`. Con ese teléfono, la
+conversación queda en la bandeja en el canal `voice` y el resumen en la
+ficha del paciente (no en una ficha sintética). Si la llamada termina
+sin que el agente haya conocido el teléfono, se crea la ficha
+`Llamada web`.
 
 ## Pendiente de esta fase
 
@@ -123,6 +134,7 @@ la bandeja en el canal `voice` y el resumen en la ficha del contacto.
   exista `transfer_number`; falta el número real).
 - Pantalla de ajustes de Voz en el panel; hoy el alta se hace por el
   endpoint de administración.
-- Verificación de la llamada real de extremo a extremo cuando exista la
-  cuenta de Retell (el webhook y las herramientas ya se probaron con
-  eventos firmados de prueba).
+- El resumen de Retell (`call_summary`) sale en inglés aunque la llamada
+  sea en español; definir si se traduce o se genera en español.
+- Limpieza de los contactos/conversaciones de prueba de F1/F2 antes de
+  armar la cuenta demo definitiva.
