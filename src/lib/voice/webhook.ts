@@ -287,15 +287,38 @@ async function ensureVoiceConversation(
   callId: string,
   startedAt: string | null
 ): Promise<string> {
-  const { data: existing, error } = await db
+  // 1) The same call retried: it already has its voice conversation.
+  const byExternal = await db
     .from('conversations')
     .select('id')
     .eq('account_id', agent.account_id)
     .eq('channel', 'voice')
     .eq('external_conversation_id', callId)
     .maybeSingle();
-  if (error) throw new Error(`No se pudo leer la conversación de voz: ${error.message}`);
-  if (existing) return existing.id as string;
+  if (byExternal.error) {
+    throw new Error(`No se pudo leer la conversación de voz: ${byExternal.error.message}`);
+  }
+  if (byExternal.data) return byExternal.data.id as string;
+
+  // 2) One conversation per (account, contact) (migration 036). A call
+  // from a contact who already has a WhatsApp thread is appended there
+  // instead of failing against the unique index.
+  const byContact = await db
+    .from('conversations')
+    .select('id')
+    .eq('account_id', agent.account_id)
+    .eq('contact_id', contactId)
+    .maybeSingle();
+  if (byContact.error) {
+    throw new Error(`No se pudo leer la conversación del contacto: ${byContact.error.message}`);
+  }
+  if (byContact.data) {
+    await db
+      .from('conversations')
+      .update({ status: 'open', updated_at: new Date().toISOString() })
+      .eq('id', byContact.data.id);
+    return byContact.data.id as string;
+  }
 
   const insert = await db
     .from('conversations')
@@ -313,12 +336,12 @@ async function ensureVoiceConversation(
     .single();
   if (insert.error || !insert.data) {
     if (insert.error?.code === '23505') {
+      // Lost a race against another write for the same contact or call.
       const retry = await db
         .from('conversations')
         .select('id')
         .eq('account_id', agent.account_id)
-        .eq('channel', 'voice')
-        .eq('external_conversation_id', callId)
+        .eq('contact_id', contactId)
         .maybeSingle();
       if (retry.data) return retry.data.id as string;
     }
