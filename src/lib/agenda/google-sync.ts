@@ -16,6 +16,8 @@
 // sync over the import window.
 // ============================================================
 
+import { randomBytes } from 'node:crypto';
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
@@ -125,6 +127,15 @@ export function googleEventIdForAppointment(appointmentId: string): string {
     throw new Error('Appointment id cannot be mapped to a Google event id.');
   }
   return id;
+}
+
+/**
+ * A migration must not reuse the deleted event's id in its destination
+ * calendar: Google keeps the deleted event as a cancelled tombstone and
+ * a later full sync would misread it as "the appointment was cancelled".
+ */
+export function freshGoogleEventIdForAppointment(appointmentId: string): string {
+  return `${googleEventIdForAppointment(appointmentId)}${randomBytes(8).toString('hex')}`;
 }
 
 function isNotFound(error: unknown): boolean {
@@ -408,7 +419,10 @@ async function loadAppointmentEventMap(
 
   const byEventId = new Map<string, AppointmentEventRow>();
   for (const row of rows.values()) {
-    if (row.google_event_id) byEventId.set(row.google_event_id, row);
+    if (row.google_event_id) {
+      byEventId.set(row.google_event_id, row);
+      continue;
+    }
     try {
       const derived = googleEventIdForAppointment(row.id);
       if (!byEventId.has(derived)) byEventId.set(derived, row);
@@ -621,6 +635,19 @@ async function pullGoogleCalendarChanges(
 
   if (fullSync) await clearImportedBlocks(db, connection.account_id);
 
+  // Google can return both the cancelled tombstone of a deleted event
+  // and a newly re-created event with the same id. Keep the live one;
+  // otherwise a tombstone would cancel an appointment that still exists.
+  const eventsById = new Map<string, GoogleCalendarEvent>();
+  for (const event of result.events) {
+    if (!event?.id) continue;
+    const existing = eventsById.get(event.id);
+    if (!existing || (existing.status === 'cancelled' && event.status !== 'cancelled')) {
+      eventsById.set(event.id, event);
+    }
+  }
+  const eventsToProcess = [...eventsById.values()];
+
   const appointmentByEventId = await loadAppointmentEventMap(
     db,
     connection.account_id,
@@ -637,7 +664,7 @@ async function pullGoogleCalendarChanges(
   let appointmentsUpdated = 0;
   const errors: string[] = [];
 
-  for (const event of result.events) {
+  for (const event of eventsToProcess) {
     if (!event?.id) continue;
     const appointment = appointmentByEventId.get(event.id);
     try {
@@ -754,7 +781,7 @@ async function pullGoogleCalendarChanges(
   }
 
   return {
-    events: result.events.length,
+    events: eventsToProcess.length,
     fullSync,
     blocksUpserted,
     blocksDeleted,
@@ -972,6 +999,11 @@ export async function switchGoogleCalendar(
     );
   }
   const toMigrate = (capturedRows ?? []) as { id: string; google_event_id: string }[];
+  const migrations = toMigrate.map((row) => ({
+    id: row.id,
+    old_event_id: row.google_event_id,
+    new_event_id: freshGoogleEventIdForAppointment(row.id),
+  }));
 
   const { error: connectionError } = await db
     .from('google_calendar_connections')
@@ -1002,16 +1034,19 @@ export async function switchGoogleCalendar(
   }
 
   let resetOk = true;
-  if (toMigrate.length > 0) {
+  for (const migration of migrations) {
     const { error: resetError } = await db
       .from('appointments')
-      .update({ google_event_id: null, google_sync_pending: true })
+      .update({
+        google_event_id: migration.new_event_id,
+        google_sync_pending: true,
+      })
       .eq('account_id', accountId)
-      .in('id', toMigrate.map((row) => row.id));
+      .eq('id', migration.id);
     if (resetError) {
       resetOk = false;
       errors.push(
-        `No se pudieron preparar las citas para migrar: ${resetError.message}`
+        `No se pudo preparar la cita ${migration.id} para migrar: ${resetError.message}`
       );
     }
   }
@@ -1029,12 +1064,12 @@ export async function switchGoogleCalendar(
 
   let moved = 0;
   let oldEventsDeleted = 0;
-  if (toMigrate.length > 0 && resetOk) {
+  if (migrations.length > 0 && resetOk) {
     const { data: currentRows, error: currentError } = await db
       .from('appointments')
       .select('id, google_event_id, google_sync_pending')
       .eq('account_id', accountId)
-      .in('id', toMigrate.map((row) => row.id));
+      .in('id', migrations.map((row) => row.id));
     if (currentError) {
       errors.push(
         `No se pudo verificar la migración de las citas: ${currentError.message}`
@@ -1049,16 +1084,26 @@ export async function switchGoogleCalendar(
           }[]
         ).map((row) => [row.id, row])
       );
-      for (const row of toMigrate) {
-        const current = currentById.get(row.id);
-        if (!current?.google_event_id || current.google_sync_pending) continue;
+      for (const migration of migrations) {
+        const current = currentById.get(migration.id);
+        if (
+          !current?.google_event_id ||
+          current.google_sync_pending ||
+          current.google_event_id !== migration.new_event_id
+        ) {
+          continue;
+        }
         moved++;
         try {
-          await deleteGoogleCalendarEvent(token, oldCalendarId, row.google_event_id);
+          await deleteGoogleCalendarEvent(
+            token,
+            oldCalendarId,
+            migration.old_event_id
+          );
           oldEventsDeleted++;
         } catch (error) {
           errors.push(
-            `No se pudo borrar el evento anterior de la cita ${row.id}: ${
+            `No se pudo borrar el evento anterior de la cita ${migration.id}: ${
               error instanceof Error ? error.message : 'error desconocido'
             }`
           );
@@ -1074,7 +1119,7 @@ export async function switchGoogleCalendar(
     moved,
     old_events_deleted: oldEventsDeleted,
     errors,
-    captured: toMigrate.length,
+    captured: migrations.length,
     reset_ok: resetOk,
     sync: syncSummary
       ? {
