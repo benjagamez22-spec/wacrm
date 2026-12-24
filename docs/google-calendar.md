@@ -51,11 +51,29 @@ Los tokens se guardan cifrados (`ENCRYPTION_KEY`) en
 accesible con `service_role`; el dashboard no puede leer las
 credenciales directamente.
 
+## Elegir calendario
+
+La tarjeta de la Agenda permite a un admin elegir entre los calendarios
+**escribibles** de la cuenta conectada. Al cambiar:
+
+- las citas activas futuras se migran: se crean en el calendario nuevo y
+  se borran las copias del calendario anterior;
+- se eliminan los bloqueos importados del calendario anterior;
+- se limpia el `sync_token` y se importan los eventos externos del nuevo
+  calendario.
+
+Cada cita migrada recibe un ID de evento **nuevo**, para no reutilizar un
+ID que Google conserva como tombstone `cancelled` en el calendario
+anterior. Los tombstones no se muestran en la Agenda ni cuentan como
+eventos activos.
+
 ## Estado y operación
 
 | Endpoint | Uso |
 |---|---|
 | `GET /api/integrations/google-calendar/status` | Estado seguro para la tarjeta (sin credenciales). |
+| `GET /api/integrations/google-calendar/calendars` | Lista los calendarios escribibles de la cuenta conectada. |
+| `PATCH /api/integrations/google-calendar/connection` | Cambia de calendario y migra las citas activas futuras. |
 | `DELETE /api/integrations/google-calendar/connection` | Desconecta; borra token y bloqueos importados. Los eventos ya copiados a Google permanecen. |
 | `POST /api/integrations/google-calendar/sync` | “Sync now” manual. |
 | `GET /api/integrations/google-calendar/cron` | Sincronización periódica; requiere `x-cron-secret` = `AUTOMATION_CRON_SECRET`. |
@@ -69,8 +87,10 @@ curl -sS -H "x-cron-secret: $(cat /root/.wacrm-google-sync-secret)" \
 
 ## Cómo sincroniza
 
-- El id de evento en Google es el UUID de la cita sin guiones (32
-  caracteres hex). Es determinista: reintentos no duplican eventos.
+- La creación inicial usa el UUID de la cita sin guiones (32 caracteres
+  hex) como id de evento: reintentos no duplican eventos. Al migrar de
+  calendario se asigna un id nuevo (mismo prefijo más sufijo aleatorio)
+  para no reutilizar un id que Google ya conserva como tombstone.
 - Al fallar la copia de una cita, queda `google_sync_pending = true` y el
   cron la reintenta. Un fallo de Google no bloquea la reserva en wacrm.
 - La copia de citas activas futuras se hace al conectar y cuando no hay
@@ -80,7 +100,8 @@ curl -sS -H "x-cron-secret: $(cat /root/.wacrm-google-sync-secret)" \
 - Los eventos externos se importan en una ventana de 120 días; los que
   están marcados como libres (`transparency = transparent`) no se
   importan.
-- El calendario conectado es siempre `primary`.
+- El calendario conectado se guarda en `calendar_id`; por defecto es el
+  primario y se puede cambiar con el selector.
 
 ## Archivos
 
@@ -92,8 +113,6 @@ curl -sS -H "x-cron-secret: $(cat /root/.wacrm-google-sync-secret)" \
 
 ## Limitaciones y pendientes
 
-- **Calendario primario:** no hay selector para elegir otro calendario
-  del usuario.
 - **Testing:** en OAuth Testing el refresh token de Google puede caducar
   a los 7 días. Para clientes hay que publicar/verificar la app o usar
   Google Workspace.
