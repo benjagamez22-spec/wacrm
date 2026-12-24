@@ -1566,7 +1566,12 @@
       "useMode": "Use {mode} mode",
       "active": "Active",
       "accentColor": "Accent color",
-      "useTheme": "Use {name} theme"
+      "useTheme": "Use {name} theme",
+      "modeNames": {
+        "light": "light",
+        "dark": "dark"
+      },
+      "themeId": "Theme id: {id}"
     },
     "security": {
       "title": "Login & security",

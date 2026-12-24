@@ -148,7 +148,12 @@
       "useMode": "Usar modo {mode}",
       "active": "Activo",
       "accentColor": "Color de acento",
-      "useTheme": "Usar tema {name}"
+      "useTheme": "Usar tema {name}",
+      "modeNames": {
+        "light": "claro",
+        "dark": "oscuro"
+      },
+      "themeId": "ID del tema: {id}"
     },
     "security": {
       "title": "Inicio de sesión y seguridad",
@@ -419,7 +424,7 @@
     },
     "aiConfig": {
       "title": "Configuración del agente",
-      "description": "Usa tu propia clave de OpenAI o Anthropic. wacrm llama al proveedor directamente con tu clave: sin cargos de IA por usuario y tus datos siguen siendo tuyos. Esto impulsa las respuestas redactadas con IA en la bandeja de entrada, el bot de respuesta automática y el Playground.",
+      "description": "Usa tu propia clave de OpenAI o Anthropic. wacrm llama al proveedor directamente con tu clave: sin cargos de IA por usuario y tus datos siguen siendo tuyos. Esto impulsa las respuestas redactadas con IA en la bandeja de entrada, el bot de respuesta automática y la zona de pruebas.",
       "adminOnlyConfig": "Solo los administradores y propietarios pueden cambiar la configuración de IA.",
       "loadFailed": "No se pudo cargar la configuración de IA",
       "providerAndKey": "Proveedor y clave",
@@ -629,7 +634,7 @@
       "entryNodeTitle": "Nodo de entrada:",
       "entryNodePlaceholder": "Elige el primer nodo…",
       "nodesTitle": "Nodos ({count})",
-      "nodesEmpty": "Agrega un nodo <strong>Inicio</strong>, luego un nodo <strong>Enviar botones</strong>, y después un <strong>Traspaso</strong>: esa es la estructura del menú de bienvenida del brief.",
+      "nodesEmpty": "Agrega un nodo <strong>Inicio</strong>, luego un nodo <strong>Enviar botones</strong>, y después un <strong>Traspaso</strong>: esa es la estructura del menú de bienvenida del documento base.",
       "addNode": "Agregar nodo",
       "setAsEntry": "Definir como entrada",
       "removeNode": "Quitar nodo",
@@ -1352,7 +1357,7 @@
           "hours": "Horas",
           "days": "Días"
         },
-        "subjectLabel": "Sujeto",
+        "subjectLabel": "Asunto",
         "subjects": {
           "tag_presence": "Presencia de etiqueta",
           "contact_field": "Campo del contacto",
