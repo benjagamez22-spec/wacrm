@@ -1549,7 +1549,15 @@
       "toastFailedMoveDeal": "No se pudo mover el negocio",
       "toastFailedCreatePipeline": "No se pudo crear el embudo",
       "toastPipelineCreated": "Embudo creado",
-      "toastNotLinkedToAccount": "Tu perfil no está vinculado a una cuenta."
+      "toastNotLinkedToAccount": "Tu perfil no está vinculado a una cuenta.",
+      "defaultPipelineName": "Embudo de ventas",
+      "defaultStages": {
+        "newLead": "Nuevo prospecto",
+        "qualified": "Calificado",
+        "proposalSent": "Propuesta enviada",
+        "negotiation": "Negociación",
+        "won": "Ganado"
+      }
     },
     "board": {
       "dropDealHere": "Suelta un negocio aquí",
@@ -1630,7 +1638,7 @@
       "totalDeals": "Total de negocios",
       "totalDealsTooltip": "Cantidad de todos los negocios de este embudo que no están marcados como perdidos. Los ganados también se incluyen.",
       "pipelineValue": "Valor del embudo",
-      "pipelineValueTooltip": "Suma de los valores en dólares de todos los negocios de este embudo, excepto los marcados como perdidos.",
+      "pipelineValueTooltip": "Suma de los valores de todos los negocios de este embudo, excepto los marcados como perdidos.",
       "avgDealSize": "Valor promedio del negocio",
       "avgDealSizeTooltip": "Valor del embudo dividido entre el total de negocios: el valor promedio de un negocio no perdido.",
       "weightedValue": "Valor ponderado",
