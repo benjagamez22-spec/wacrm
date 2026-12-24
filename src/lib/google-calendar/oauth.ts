@@ -411,7 +411,7 @@ export async function saveGoogleConnection(
       {
         account_id: accountId,
         google_email: email,
-        calendar_id: 'primary',
+        calendar_id: calendar.id || 'primary',
         calendar_summary: calendar.summary ?? 'Google Calendar',
         credentials_encrypted: encryptCredentials(credentials),
         scope: credentials.scope ?? GOOGLE_CALENDAR_SCOPE,
@@ -509,6 +509,7 @@ export interface GoogleCalendarStatus {
   configured: boolean;
   connected: boolean;
   google_email: string | null;
+  calendar_id: string | null;
   calendar_summary: string | null;
   last_sync_at: string | null;
   last_error: string | null;
@@ -531,6 +532,7 @@ export async function getGoogleCalendarStatus(
     configured,
     connected: Boolean(row?.is_active),
     google_email: row?.google_email ?? null,
+    calendar_id: row?.calendar_id ?? null,
     calendar_summary: row?.calendar_summary ?? null,
     last_sync_at: row?.last_sync_at ?? null,
     last_error: row?.last_error ?? null,

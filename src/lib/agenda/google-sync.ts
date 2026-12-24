@@ -23,6 +23,7 @@ import {
   createGoogleCalendarEvent,
   deleteGoogleCalendarEvent,
   listGoogleCalendarEvents,
+  listGoogleCalendars,
   updateGoogleCalendarEvent,
   type GoogleCalendarEvent,
   type GoogleEventInput,
@@ -40,6 +41,16 @@ import { DEFAULT_TIMEZONE, localDateTimeToUtc } from './schedule';
 
 const IMPORT_WINDOW_DAYS = 120;
 const BACKFILL_WINDOW_DAYS = 180;
+
+export class GoogleCalendarSwitchError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status = 400) {
+    super(message);
+    this.name = 'GoogleCalendarSwitchError';
+    this.status = status;
+  }
+}
 
 type AppointmentSyncRow = {
   id: string;
@@ -849,6 +860,207 @@ export async function syncGoogleAccount(
     await recordSyncFailure(db, accountId, error);
     throw error;
   }
+}
+
+export interface GoogleCalendarSwitchResult {
+  switched: boolean;
+  calendar_id: string;
+  calendar_summary: string | null;
+  moved: number;
+  old_events_deleted: number;
+  errors: string[];
+}
+
+/**
+ * Moves the connection to another writable Google calendar.
+ *
+ * Active future appointments are re-created in the new calendar and the
+ * previous copies are deleted only after the new copy exists. Imported
+ * busy blocks belong to the old calendar and are removed; the full sync
+ * then imports the new calendar's external events.
+ */
+export async function switchGoogleCalendar(
+  accountId: string,
+  requestedCalendarId: string
+): Promise<GoogleCalendarSwitchResult> {
+  if (!isGoogleOAuthConfigured()) {
+    throw new GoogleCalendarSwitchError(
+      'Google Calendar OAuth no está configurado en el servidor.',
+      503
+    );
+  }
+  const requested = requestedCalendarId.trim();
+  if (!requested) {
+    throw new GoogleCalendarSwitchError('Falta el calendario de destino.', 400);
+  }
+
+  const db = supabaseAdmin();
+  const connection = await getActiveGoogleConnection(db, accountId);
+  if (!connection) {
+    throw new GoogleCalendarSwitchError('Google Calendar no está conectado.', 409);
+  }
+  const token = await getGoogleAccessTokenForConnection(db, connection);
+  const calendars = await listGoogleCalendars(token);
+  const chosen =
+    calendars.find((calendar) => calendar.id === requested) ||
+    (requested === 'primary'
+      ? calendars.find((calendar) => calendar.primary)
+      : undefined);
+  if (!chosen) {
+    throw new GoogleCalendarSwitchError(
+      'El calendario no existe o no tienes permiso de escritura.',
+      400
+    );
+  }
+  if (chosen.accessRole && !['owner', 'writer'].includes(chosen.accessRole)) {
+    throw new GoogleCalendarSwitchError('El calendario seleccionado es de solo lectura.', 400);
+  }
+  const chosenSummary = chosen.summary ?? chosen.id;
+
+  if (
+    connection.calendar_id === chosen.id ||
+    (connection.calendar_id === 'primary' && chosen.primary)
+  ) {
+    if (connection.calendar_id !== chosen.id) {
+      const { error } = await db
+        .from('google_calendar_connections')
+        .update({ calendar_id: chosen.id, calendar_summary: chosenSummary })
+        .eq('account_id', accountId);
+      if (error) {
+        throw new GoogleCalendarSwitchError(
+          `No se pudo actualizar el calendario: ${error.message}`,
+          500
+        );
+      }
+    }
+    return {
+      switched: false,
+      calendar_id: chosen.id,
+      calendar_summary: chosenSummary,
+      moved: 0,
+      old_events_deleted: 0,
+      errors: [],
+    };
+  }
+
+  const oldCalendarId = connection.calendar_id;
+  const fromIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const { data: capturedRows, error: captureError } = await db
+    .from('appointments')
+    .select('id, google_event_id')
+    .eq('account_id', accountId)
+    .not('google_event_id', 'is', null)
+    .in('status', ['scheduled', 'rescheduled'])
+    .gte('starts_at', fromIso);
+  if (captureError) {
+    throw new GoogleCalendarSwitchError(
+      `No se pudieron leer las citas a migrar: ${captureError.message}`,
+      500
+    );
+  }
+  const toMigrate = (capturedRows ?? []) as { id: string; google_event_id: string }[];
+
+  const { error: connectionError } = await db
+    .from('google_calendar_connections')
+    .update({
+      calendar_id: chosen.id,
+      calendar_summary: chosenSummary,
+      sync_token: null,
+      last_sync_at: null,
+      last_error: null,
+    })
+    .eq('account_id', accountId);
+  if (connectionError) {
+    throw new GoogleCalendarSwitchError(
+      `No se pudo cambiar el calendario: ${connectionError.message}`,
+      500
+    );
+  }
+
+  const errors: string[] = [];
+  try {
+    await clearImportedBlocks(db, accountId);
+  } catch (error) {
+    errors.push(
+      error instanceof Error
+        ? error.message
+        : 'No se pudieron limpiar los bloqueos importados.'
+    );
+  }
+
+  let resetOk = true;
+  if (toMigrate.length > 0) {
+    const { error: resetError } = await db
+      .from('appointments')
+      .update({ google_event_id: null, google_sync_pending: true })
+      .eq('account_id', accountId)
+      .in('id', toMigrate.map((row) => row.id));
+    if (resetError) {
+      resetOk = false;
+      errors.push(
+        `No se pudieron preparar las citas para migrar: ${resetError.message}`
+      );
+    }
+  }
+
+  try {
+    await syncGoogleAccount(accountId);
+  } catch (error) {
+    errors.push(
+      error instanceof Error
+        ? error.message
+        : 'No se pudo sincronizar el nuevo calendario.'
+    );
+  }
+
+  let moved = 0;
+  let oldEventsDeleted = 0;
+  if (toMigrate.length > 0 && resetOk) {
+    const { data: currentRows, error: currentError } = await db
+      .from('appointments')
+      .select('id, google_event_id, google_sync_pending')
+      .eq('account_id', accountId)
+      .in('id', toMigrate.map((row) => row.id));
+    if (currentError) {
+      errors.push(
+        `No se pudo verificar la migración de las citas: ${currentError.message}`
+      );
+    } else {
+      const currentById = new Map(
+        (
+          (currentRows ?? []) as {
+            id: string;
+            google_event_id: string | null;
+            google_sync_pending: boolean;
+          }[]
+        ).map((row) => [row.id, row])
+      );
+      for (const row of toMigrate) {
+        const current = currentById.get(row.id);
+        if (!current?.google_event_id || current.google_sync_pending) continue;
+        moved++;
+        try {
+          await deleteGoogleCalendarEvent(token, oldCalendarId, row.google_event_id);
+          oldEventsDeleted++;
+        } catch (error) {
+          errors.push(
+            `No se pudo borrar el evento anterior de la cita ${row.id}: ${
+              error instanceof Error ? error.message : 'error desconocido'
+            }`
+          );
+        }
+      }
+    }
+  }
+
+  return {
+    switched: true,
+    calendar_id: chosen.id,
+    calendar_summary: chosenSummary,
+    moved,
+    old_events_deleted: oldEventsDeleted,
+    errors,
+  };
 }
 
 

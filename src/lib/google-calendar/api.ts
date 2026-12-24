@@ -38,6 +38,16 @@ export interface GoogleCalendarInfo {
   timeZone?: string;
 }
 
+export interface GoogleCalendarListEntry {
+  id: string;
+  summary?: string;
+  primary?: boolean;
+  accessRole?: string;
+  timeZone?: string;
+  backgroundColor?: string;
+  hidden?: boolean;
+}
+
 export interface GoogleEventInput {
   summary: string;
   description?: string;
@@ -103,6 +113,40 @@ export async function getGooglePrimaryCalendar(
   accessToken: string
 ): Promise<GoogleCalendarInfo> {
   return googleFetch<GoogleCalendarInfo>(accessToken, '/calendars/primary');
+}
+
+/**
+ * Lists the calendars the connected user can write to. The primary
+ * calendar is returned first so the selector opens on a familiar value.
+ */
+export async function listGoogleCalendars(
+  accessToken: string
+): Promise<GoogleCalendarListEntry[]> {
+  const entries: GoogleCalendarListEntry[] = [];
+  let pageToken: string | undefined;
+  do {
+    const page = await googleFetch<{
+      items?: GoogleCalendarListEntry[];
+      nextPageToken?: string;
+    }>(
+      accessToken,
+      '/users/me/calendarList',
+      {},
+      {
+        minAccessRole: 'writer',
+        maxResults: '250',
+        pageToken,
+      }
+    );
+    entries.push(...(page.items ?? []));
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+
+  return entries.sort((a, b) => {
+    const primaryDiff = Number(Boolean(b.primary)) - Number(Boolean(a.primary));
+    if (primaryDiff !== 0) return primaryDiff;
+    return (a.summary ?? a.id).localeCompare(b.summary ?? b.id);
+  });
 }
 
 export async function createGoogleCalendarEvent(

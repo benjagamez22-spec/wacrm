@@ -56,9 +56,16 @@ interface GoogleCalendarStatus {
   connected: boolean;
   can_manage: boolean;
   google_email: string | null;
+  calendar_id: string | null;
   calendar_summary: string | null;
   last_sync_at: string | null;
   last_error: string | null;
+}
+
+interface GoogleCalendarOption {
+  id: string;
+  summary: string;
+  primary: boolean;
 }
 
 type AgendaItem =
@@ -90,6 +97,11 @@ export default function AgendaPage() {
   const [blocks, setBlocks] = useState<BlockRow[]>([]);
   const [googleStatus, setGoogleStatus] = useState<GoogleCalendarStatus | null>(null);
   const [googleLoading, setGoogleLoading] = useState(true);
+  const [calendars, setCalendars] = useState<GoogleCalendarOption[]>([]);
+  const [calendarsLoading, setCalendarsLoading] = useState(false);
+  const [calendarsError, setCalendarsError] = useState<string | null>(null);
+  const [calendarChoice, setCalendarChoice] = useState("");
+  const [changingCalendar, setChangingCalendar] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [notice, setNotice] = useState<AgendaNotice | null>(null);
 
@@ -169,6 +181,47 @@ export default function AgendaPage() {
       setGoogleLoading(false);
     }
   }, []);
+
+  const loadCalendars = useCallback(async (currentId: string | null) => {
+    setCalendarsLoading(true);
+    setCalendarsError(null);
+    try {
+      const res = await fetch("/api/integrations/google-calendar/calendars", {
+        cache: "no-store",
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        data?: { calendars?: GoogleCalendarOption[] };
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(json.error ?? "Could not load Google calendars.");
+      }
+      const list = json.data?.calendars ?? [];
+      setCalendars(list);
+      const primary = list.find((calendar) => calendar.primary);
+      setCalendarChoice(
+        currentId === "primary" ? primary?.id ?? "" : currentId ?? ""
+      );
+    } catch (err) {
+      setCalendars([]);
+      setCalendarsError(
+        err instanceof Error ? err.message : "Could not load Google calendars."
+      );
+    } finally {
+      setCalendarsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!googleStatus?.connected || !googleStatus.can_manage) {
+      setCalendars([]);
+      setCalendarsError(null);
+      setCalendarsLoading(false);
+      setCalendarChoice("");
+      return;
+    }
+    void loadCalendars(googleStatus.calendar_id ?? null);
+  }, [googleStatus, loadCalendars]);
 
   useEffect(() => {
     void load();
@@ -271,6 +324,64 @@ export default function AgendaPage() {
     }
   }
 
+  const currentCalendarId =
+    googleStatus?.calendar_id === "primary"
+      ? calendars.find((calendar) => calendar.primary)?.id ?? ""
+      : googleStatus?.calendar_id ?? "";
+
+  async function changeCalendar() {
+    if (!googleStatus || !calendarChoice || calendarChoice === currentCalendarId) {
+      return;
+    }
+    const selected = calendars.find((calendar) => calendar.id === calendarChoice);
+    if (
+      !window.confirm(
+        `Use ${selected?.summary ?? "this calendar"} for wacrm? Future appointments will move from the current calendar, and Google Calendar blocks imported from the current calendar will be removed.`
+      )
+    ) {
+      return;
+    }
+    setChangingCalendar(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/integrations/google-calendar/connection", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ calendar_id: calendarChoice }),
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        data?: {
+          moved?: number;
+          calendar_summary?: string | null;
+          errors?: string[];
+        };
+      };
+      if (!res.ok) {
+        throw new Error(json.error ?? "Could not change Google Calendar.");
+      }
+      await Promise.all([load(), loadGoogleStatus()]);
+      const errors = json.data?.errors ?? [];
+      const moved = json.data?.moved ?? 0;
+      setNotice({
+        kind: errors.length ? "error" : "success",
+        text: errors.length
+          ? `Calendar changed, but some steps need attention: ${errors.join(" ").slice(0, 300)}`
+          : `Google Calendar changed to ${
+              json.data?.calendar_summary ?? selected?.summary ?? "the selected calendar"
+            }${moved ? ` (${moved} appointments moved)` : ""}.`,
+      });
+    } catch (err) {
+      setNotice({
+        kind: "error",
+        text:
+          err instanceof Error ? err.message : "Could not change Google Calendar.",
+      });
+    } finally {
+      setChangingCalendar(false);
+    }
+  }
+
   const groups = useMemo(() => {
     const map = new Map<string, AgendaItem[]>();
     for (const appointment of appointments) {
@@ -368,7 +479,7 @@ export default function AgendaPage() {
       ) : googleStatus ? (
         <Card>
           <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <CalendarDays className="h-4 w-4 text-muted-foreground" />
                 <p className="text-sm font-medium text-foreground">
@@ -380,11 +491,58 @@ export default function AgendaPage() {
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {googleStatus.connected
-                  ? `Connected as ${googleStatus.google_email ?? "Google account"}${googleStatus.calendar_summary && googleStatus.calendar_summary !== googleStatus.google_email ? ` · ${googleStatus.calendar_summary}` : ""}`
+                  ? `Connected as ${googleStatus.google_email ?? "Google account"}${!googleStatus.can_manage && googleStatus.calendar_summary ? ` · ${googleStatus.calendar_summary}` : ""}`
                   : googleStatus.configured
                     ? "Connect to sync appointments both ways."
                     : "Google Calendar OAuth is not configured on this server."}
               </p>
+              {googleStatus.connected && googleStatus.can_manage && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-muted-foreground">Calendar</span>
+                  {calendarsLoading ? (
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Loading calendars...
+                    </span>
+                  ) : calendars.length > 0 ? (
+                    <>
+                      <select
+                        aria-label="Google Calendar"
+                        value={calendarChoice}
+                        onChange={(event) => setCalendarChoice(event.target.value)}
+                        disabled={changingCalendar || syncing}
+                        className="h-8 max-w-[260px] rounded-lg border border-border bg-muted px-2 text-xs text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {calendars.map((calendar) => (
+                          <option key={calendar.id} value={calendar.id}>
+                            {calendar.summary}
+                            {calendar.primary ? " (primary)" : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void changeCalendar()}
+                        disabled={
+                          changingCalendar ||
+                          syncing ||
+                          !calendarChoice ||
+                          calendarChoice === currentCalendarId
+                        }
+                      >
+                        {changingCalendar ? "Changing..." : "Change"}
+                      </Button>
+                    </>
+                  ) : calendarsError ? (
+                    <span className="text-xs text-destructive">{calendarsError}</span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      No writable calendars found.
+                    </span>
+                  )}
+                </div>
+              )}
               {googleStatus.connected && googleStatus.last_sync_at && (
                 <p className="mt-1 text-xs text-muted-foreground">
                   Last sync: {new Date(googleStatus.last_sync_at).toLocaleString()}
@@ -403,14 +561,14 @@ export default function AgendaPage() {
                     <Button
                       variant="outline"
                       onClick={() => void syncNow()}
-                      disabled={syncing}
+                      disabled={syncing || changingCalendar}
                     >
                       {syncing ? "Syncing..." : "Sync now"}
                     </Button>
                     <Button
                       variant="ghost"
                       onClick={() => void disconnectGoogle()}
-                      disabled={syncing}
+                      disabled={syncing || changingCalendar}
                     >
                       Disconnect
                     </Button>
