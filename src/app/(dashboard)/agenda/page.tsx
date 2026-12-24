@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -74,19 +75,20 @@ type AgendaItem =
 
 type AgendaNotice = { kind: "success" | "error"; text: string };
 
-function dayLabel(date: string, today: string): string {
-  if (date === today) return "Today";
-  const label = new Intl.DateTimeFormat("en-US", {
+function dayLabel(date: string, locale: string): string {
+  const label = new Intl.DateTimeFormat(locale, {
     weekday: "long",
     month: "short",
     day: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${date}T12:00:00Z`));
-  return label;
+  return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1);
 }
 
 export default function AgendaPage() {
   const supabase = useMemo(() => createClient(), []);
+  const t = useTranslations("Agenda");
+  const locale = useLocale();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
@@ -159,11 +161,11 @@ export default function AgendaPage() {
       setTimezone(tz);
       setToday(todayDate);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo cargar la agenda.");
+      setError(err instanceof Error ? err.message : t("loadError"));
     } finally {
       setLoading(false);
     }
-  }, [supabase]);
+  }, [supabase, t]);
 
   const loadGoogleStatus = useCallback(async () => {
     setGoogleLoading(true);
@@ -235,21 +237,21 @@ export default function AgendaPage() {
     if (google === "connected") {
       setNotice({
         kind: "success",
-        text: "Google Calendar connected. Your appointments and changes will now sync.",
+        text: t("notices.connected"),
       });
     } else if (google === "error") {
       const reason = params.get("reason");
       const messages: Record<string, string> = {
-        denied: "Google Calendar connection was cancelled.",
-        state: "The Google sign-in session expired. Please try connecting again.",
-        session: "Your session changed. Sign in again and retry.",
-        exchange: "Google did not accept the authorization. Check the OAuth client configuration.",
-        save: "Could not save the Google Calendar connection.",
-        callback: "Could not complete the Google Calendar connection.",
+        denied: t("notices.denied"),
+        state: t("notices.stateExpired"),
+        session: t("notices.sessionChanged"),
+        exchange: t("notices.exchangeFailed"),
+        save: t("notices.saveFailed"),
+        callback: t("notices.callbackFailed"),
       };
       setNotice({
         kind: "error",
-        text: messages[reason ?? ""] ?? "Could not connect Google Calendar.",
+        text: messages[reason ?? ""] ?? t("notices.connectError"),
       });
     }
     params.delete("google");
@@ -260,7 +262,7 @@ export default function AgendaPage() {
       "",
       `${window.location.pathname}${qs ? `?${qs}` : ""}`
     );
-  }, []);
+  }, [t]);
 
   async function syncNow() {
     setSyncing(true);
@@ -274,17 +276,17 @@ export default function AgendaPage() {
         data?: { pulled?: number };
       };
       if (!res.ok) {
-        throw new Error(json.error ?? "Could not sync Google Calendar.");
+        throw new Error(json.error ?? t("notices.syncError"));
       }
       await Promise.all([load(), loadGoogleStatus()]);
       setNotice({
         kind: "success",
-        text: `Google Calendar sync complete (${json.data?.pulled ?? 0} events checked).`,
+        text: t("notices.syncComplete", { count: json.data?.pulled ?? 0 }),
       });
     } catch (err) {
       setNotice({
         kind: "error",
-        text: err instanceof Error ? err.message : "Could not sync Google Calendar.",
+        text: err instanceof Error ? err.message : t("notices.syncError"),
       });
     } finally {
       setSyncing(false);
@@ -294,7 +296,7 @@ export default function AgendaPage() {
   async function disconnectGoogle() {
     if (
       !window.confirm(
-        "Disconnect Google Calendar? Events already copied to Google will stay there."
+        t("notices.disconnectConfirm")
       )
     ) {
       return;
@@ -307,17 +309,14 @@ export default function AgendaPage() {
       });
       const json = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
-        throw new Error(json.error ?? "Could not disconnect Google Calendar.");
+        throw new Error(json.error ?? t("notices.disconnectError"));
       }
       await Promise.all([load(), loadGoogleStatus()]);
-      setNotice({ kind: "success", text: "Google Calendar disconnected." });
+      setNotice({ kind: "success", text: t("notices.disconnected") });
     } catch (err) {
       setNotice({
         kind: "error",
-        text:
-          err instanceof Error
-            ? err.message
-            : "Could not disconnect Google Calendar.",
+        text: err instanceof Error ? err.message : t("notices.disconnectError"),
       });
     } finally {
       setSyncing(false);
@@ -336,7 +335,9 @@ export default function AgendaPage() {
     const selected = calendars.find((calendar) => calendar.id === calendarChoice);
     if (
       !window.confirm(
-        `Use ${selected?.summary ?? "this calendar"} for wacrm? Future appointments will move from the current calendar, and Google Calendar blocks imported from the current calendar will be removed.`
+        t("notices.changeConfirm", {
+          calendar: selected?.summary ?? t("notices.thisCalendar"),
+        })
       )
     ) {
       return;
@@ -358,7 +359,7 @@ export default function AgendaPage() {
         };
       };
       if (!res.ok) {
-        throw new Error(json.error ?? "Could not change Google Calendar.");
+        throw new Error(json.error ?? t("notices.changeError"));
       }
       await Promise.all([load(), loadGoogleStatus()]);
       const errors = json.data?.errors ?? [];
@@ -366,16 +367,19 @@ export default function AgendaPage() {
       setNotice({
         kind: errors.length ? "error" : "success",
         text: errors.length
-          ? `Calendar changed, but some steps need attention: ${errors.join(" ").slice(0, 300)}`
-          : `Google Calendar changed to ${
-              json.data?.calendar_summary ?? selected?.summary ?? "the selected calendar"
-            }${moved ? ` (${moved} ${moved === 1 ? "appointment" : "appointments"} moved)` : ""}.`,
+          ? t("notices.changeWarning", { errors: errors.join(" ").slice(0, 300) })
+          : t("notices.changed", {
+              calendar:
+                json.data?.calendar_summary ??
+                selected?.summary ??
+                t("notices.changeCalendarFallback"),
+              count: moved,
+            }),
       });
     } catch (err) {
       setNotice({
         kind: "error",
-        text:
-          err instanceof Error ? err.message : "Could not change Google Calendar.",
+        text: err instanceof Error ? err.message : t("notices.changeError"),
       });
     } finally {
       setChangingCalendar(false);
@@ -420,10 +424,10 @@ export default function AgendaPage() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-            Agenda
+            {t("pageTitle")}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Appointments and Google Calendar events for the next 30 days.
+            {t("pageDescription")}
           </p>
         </div>
         <Button
@@ -439,7 +443,7 @@ export default function AgendaPage() {
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
-          Refresh
+          {t("refresh")}
         </Button>
       </div>
 
@@ -473,7 +477,7 @@ export default function AgendaPage() {
         <Card>
           <CardContent className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading Google Calendar...
+            {t("loadingGoogle")}
           </CardContent>
         </Card>
       ) : googleStatus ? (
@@ -483,26 +487,28 @@ export default function AgendaPage() {
               <div className="flex items-center gap-2">
                 <CalendarDays className="h-4 w-4 text-muted-foreground" />
                 <p className="text-sm font-medium text-foreground">
-                  Google Calendar
+                  {t("google.title")}
                 </p>
                 <Badge variant={googleStatus.connected ? "secondary" : "outline"}>
-                  {googleStatus.connected ? "Connected" : "Not connected"}
+                  {googleStatus.connected ? t("google.connected") : t("google.notConnected")}
                 </Badge>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {googleStatus.connected
-                  ? `Connected as ${googleStatus.google_email ?? "Google account"}${!googleStatus.can_manage && googleStatus.calendar_summary ? ` · ${googleStatus.calendar_summary}` : ""}`
+                  ? `${t("google.connectedAs", {
+                      email: googleStatus.google_email ?? t("google.googleAccount"),
+                    })}${!googleStatus.can_manage && googleStatus.calendar_summary ? ` · ${googleStatus.calendar_summary}` : ""}`
                   : googleStatus.configured
-                    ? "Connect to sync appointments both ways."
-                    : "Google Calendar OAuth is not configured on this server."}
+                    ? t("google.connectHint")
+                    : t("google.oauthMissing")}
               </p>
               {googleStatus.connected && googleStatus.can_manage && (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-muted-foreground">Calendar</span>
+                  <span className="text-xs text-muted-foreground">{t("google.calendar")}</span>
                   {calendarsLoading ? (
                     <span className="flex items-center gap-1 text-xs text-muted-foreground">
                       <Loader2 className="h-3 w-3 animate-spin" />
-                      Loading calendars...
+                      {t("google.loadingCalendars")}
                     </span>
                   ) : calendars.length > 0 ? (
                     <>
@@ -516,7 +522,7 @@ export default function AgendaPage() {
                         {calendars.map((calendar) => (
                           <option key={calendar.id} value={calendar.id}>
                             {calendar.summary}
-                            {calendar.primary ? " (primary)" : ""}
+                            {calendar.primary ? t("google.primarySuffix") : ""}
                           </option>
                         ))}
                       </select>
@@ -531,21 +537,26 @@ export default function AgendaPage() {
                           calendarChoice === currentCalendarId
                         }
                       >
-                        {changingCalendar ? "Changing..." : "Change"}
+                        {changingCalendar ? t("google.changing") : t("google.change")}
                       </Button>
                     </>
                   ) : calendarsError ? (
                     <span className="text-xs text-destructive">{calendarsError}</span>
                   ) : (
                     <span className="text-xs text-muted-foreground">
-                      No writable calendars found.
+                      {t("google.noWritableCalendars")}
                     </span>
                   )}
                 </div>
               )}
               {googleStatus.connected && googleStatus.last_sync_at && (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Last sync: {new Date(googleStatus.last_sync_at).toLocaleString()}
+                  {t("google.lastSync", {
+                    date: new Intl.DateTimeFormat(locale, {
+                      dateStyle: "short",
+                      timeStyle: "short",
+                    }).format(new Date(googleStatus.last_sync_at)),
+                  })}
                 </p>
               )}
               {googleStatus.last_error && (
@@ -563,14 +574,14 @@ export default function AgendaPage() {
                       onClick={() => void syncNow()}
                       disabled={syncing || changingCalendar}
                     >
-                      {syncing ? "Syncing..." : "Sync now"}
+                      {syncing ? t("google.syncing") : t("google.syncNow")}
                     </Button>
                     <Button
                       variant="ghost"
                       onClick={() => void disconnectGoogle()}
                       disabled={syncing || changingCalendar}
                     >
-                      Disconnect
+                      {t("google.disconnect")}
                     </Button>
                   </>
                 ) : googleStatus.configured ? (
@@ -578,15 +589,15 @@ export default function AgendaPage() {
                     href="/api/integrations/google-calendar/connect"
                     className={buttonVariants({ size: "sm" })}
                   >
-                    Connect Google Calendar
+                    {t("google.connect")}
                   </a>
                 ) : null}
               </div>
             ) : (
               <span className="text-xs text-muted-foreground">
                 {googleStatus.connected
-                  ? "Managed by an admin"
-                  : "Ask an admin to connect"}
+                  ? t("google.managedByAdmin")
+                  : t("google.askAdmin")}
               </span>
             )}
           </CardContent>
@@ -597,16 +608,16 @@ export default function AgendaPage() {
         <Card>
           <CardContent className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading appointments...
+            {t("loadingAppointments")}
           </CardContent>
         </Card>
       ) : appointments.length === 0 && blocks.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
             <CalendarDays className="h-10 w-10 text-muted-foreground/60" />
-            <p className="text-sm font-medium text-foreground">No appointments yet</p>
+            <p className="text-sm font-medium text-foreground">{t("noAppointments")}</p>
             <p className="max-w-sm text-xs text-muted-foreground">
-              Appointments booked by the agent or by the reception team will appear here.
+              {t("noAppointmentsDescription")}
             </p>
           </CardContent>
         </Card>
@@ -617,7 +628,7 @@ export default function AgendaPage() {
               <div className="flex items-center gap-2">
                 <CalendarDays className="h-4 w-4 text-muted-foreground" />
                 <h3 className="text-sm font-semibold text-foreground">
-                  {dayLabel(date, today)}
+                  {date === today ? t("today") : dayLabel(date, locale)}
                 </h3>
                 <Badge variant="secondary">{items.length}</Badge>
               </div>
@@ -650,21 +661,21 @@ export default function AgendaPage() {
                           <div className="flex w-20 shrink-0 items-center gap-1.5">
                             <Clock className="h-3.5 w-3.5 text-muted-foreground" />
                             <span className="font-mono text-sm text-foreground">
-                              {allDay ? "All day" : start.time}
+                              {allDay ? t("allDay") : start.time}
                             </span>
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium text-foreground">
                               {block.reason?.trim() ||
-                                (isGoogle ? "Google Calendar event" : "Blocked")}
+                                (isGoogle ? t("googleEvent") : t("blocked"))}
                             </p>
                             <p className="truncate text-xs text-muted-foreground">
-                              {resource ? resource.name : "Agenda"}
-                              {!allDay ? ` · until ${end.time}` : ""}
+                              {resource ? resource.name : t("agendaFallback")}
+                              {!allDay ? ` · ${t("until", { time: end.time })}` : ""}
                             </p>
                           </div>
                           <Badge variant={isGoogle ? "outline" : "secondary"}>
-                            {isGoogle ? "Google Calendar" : "Blocked"}
+                            {isGoogle ? t("google.title") : t("blocked")}
                           </Badge>
                         </div>
                       );
@@ -696,11 +707,11 @@ export default function AgendaPage() {
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-foreground">
-                            {contact?.name ?? contact?.phone ?? "Unknown contact"}
+                            {contact?.name ?? contact?.phone ?? t("unknownContact")}
                           </p>
                           <p className="truncate text-xs text-muted-foreground">
                             {appointment.service}
-                            {resource ? ` · ${resource.name}` : ""} · until {end.time}
+                            {resource ? ` · ${resource.name}` : ""} · {t("until", { time: end.time })}
                           </p>
                         </div>
                         <Badge
@@ -711,8 +722,8 @@ export default function AgendaPage() {
                           }
                         >
                           {appointment.status === "rescheduled"
-                            ? "Rescheduled"
-                            : "Scheduled"}
+                            ? t("statusRescheduled")
+                            : t("statusScheduled")}
                         </Badge>
                       </div>
                     );

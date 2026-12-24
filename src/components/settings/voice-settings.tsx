@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { Loader2, Phone } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -58,6 +59,7 @@ const EMPTY_FORM: VoiceFormState = {
 
 export function VoiceSettings() {
   const { canEditSettings, profileLoading } = useAuth();
+  const t = useTranslations('Settings.voiceAgent');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export function VoiceSettings() {
         data?: VoiceAgentStatus;
         error?: string;
       };
-      if (!res.ok) throw new Error(json.error ?? 'Could not load voice settings.');
+      if (!res.ok) throw new Error(json.error ?? t('loadError'));
       const data = json.data ?? { connected: false };
       setStatus(data);
       setForm({
@@ -87,11 +89,11 @@ export function VoiceSettings() {
         apiKey: '',
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load voice settings.');
+      setError(err instanceof Error ? err.message : t('loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (profileLoading) return;
@@ -108,29 +110,26 @@ export function VoiceSettings() {
 
   function useDefaultGreeting() {
     const agent = form.agentName.trim() || 'Sofía';
-    const clinic = form.clinicName.trim() || 'el consultorio';
-    setField(
-      'greeting',
-      `Hola, soy ${agent}, asistente virtual de ${clinic}. Esta llamada está siendo grabada para dar seguimiento a tu solicitud. ¿En qué puedo ayudarte?`
-    );
+    const clinic = form.clinicName.trim() || t('defaultClinic');
+    setField('greeting', t('defaultGreeting', { agent, clinic }));
   }
 
   async function save() {
     setError(null);
     if (!form.agentName.trim() || !form.clinicName.trim()) {
-      setError('Agent name and clinic name are required.');
+      setError(t('validation.agentClinicRequired'));
       return;
     }
     if (!form.voiceId.trim() || !form.language.trim()) {
-      setError('Voice ID and language are required.');
+      setError(t('validation.voiceLanguageRequired'));
       return;
     }
     if (!status?.connected && !form.apiKey.trim()) {
-      setError('Enter your Retell API key to connect the voice agent.');
+      setError(t('validation.apiKeyRequired'));
       return;
     }
-    if (form.greeting.trim() && !/grab/i.test(form.greeting)) {
-      setError('The greeting must say that the call is being recorded.');
+    if (form.greeting.trim() && !/grab|record/i.test(form.greeting)) {
+      setError(t('validation.greetingRecording'));
       return;
     }
 
@@ -155,16 +154,19 @@ export function VoiceSettings() {
         data?: { version?: number; published?: boolean };
         error?: string;
       };
-      if (!res.ok) throw new Error(json.error ?? 'Could not update the voice agent.');
+      if (!res.ok) throw new Error(json.error ?? t('saveError'));
+      const version = json.data?.version;
       toast.success(
         status?.connected
-          ? `Voice agent updated${typeof json.data?.version === 'number' ? ` (version ${json.data.version})` : ''}.`
-          : 'Voice agent connected and published.'
+          ? typeof version === 'number'
+            ? t('updatedVersionToast', { version })
+            : t('updatedToast')
+          : t('connectedToast')
       );
       setField('apiKey', '');
       await load();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Could not update the voice agent.';
+      const message = err instanceof Error ? err.message : t('saveError');
       setError(message);
       toast.error(message);
     } finally {
@@ -176,13 +178,13 @@ export function VoiceSettings() {
     return (
       <section className="max-w-2xl space-y-4">
         <SettingsPanelHead
-          title="Voice agent"
-          description="Manage the AI receptionist that answers and books appointments."
+          title={t('title')}
+          description={t('descriptionAccount')}
         />
         <Card>
           <CardContent className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading account…
+            {t('loadingAccount')}
           </CardContent>
         </Card>
       </section>
@@ -193,12 +195,12 @@ export function VoiceSettings() {
     return (
       <section className="max-w-2xl space-y-4">
         <SettingsPanelHead
-          title="Voice agent"
-          description="Manage the AI receptionist that answers and books appointments."
+          title={t('title')}
+          description={t('descriptionAccount')}
         />
         <Card>
           <CardContent className="py-8 text-sm text-muted-foreground">
-            Only account admins can manage the voice agent.
+            {t('adminOnly')}
           </CardContent>
         </Card>
       </section>
@@ -208,15 +210,15 @@ export function VoiceSettings() {
   return (
     <section className="max-w-2xl space-y-5 animate-in fade-in-50 duration-200">
       <SettingsPanelHead
-        title="Voice agent"
-        description="Manage the AI receptionist that answers calls through Retell."
+        title={t('title')}
+        description={t('descriptionCalls')}
       />
 
       {loading ? (
         <Card>
           <CardContent className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Loading voice agent…
+            {t('loadingVoice')}
           </CardContent>
         </Card>
       ) : (
@@ -226,30 +228,30 @@ export function VoiceSettings() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-foreground">
                   <Phone className="size-4 text-primary" />
-                  Retell agent
+                  {t('retellAgent')}
                   <Badge variant={status.is_active ? 'secondary' : 'outline'}>
-                    {status.is_active ? 'Active' : 'Inactive'}
+                    {status.is_active ? t('active') : t('inactive')}
                   </Badge>
                 </CardTitle>
                 <CardDescription className="text-muted-foreground">
-                  {status.agent_name || 'Voice agent'} · {status.clinic_name || 'Sin consultorio'}
+                  {status.agent_name || t('title')} · {status.clinic_name || t('noClinic')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
                 <div>
-                  <span className="font-medium text-foreground">Agent ID:</span>{' '}
+                  <span className="font-medium text-foreground">{t('agentId')}</span>{' '}
                   <span className="font-mono">{status.agent_id || '—'}</span>
                 </div>
                 <div>
-                  <span className="font-medium text-foreground">LLM ID:</span>{' '}
+                  <span className="font-medium text-foreground">{t('llmId')}</span>{' '}
                   <span className="font-mono">{status.llm_id || '—'}</span>
                 </div>
                 <div>
-                  <span className="font-medium text-foreground">Phone number:</span>{' '}
-                  {status.phone_number || 'Not assigned (manage it in Retell)'}
+                  <span className="font-medium text-foreground">{t('phoneNumber')}</span>{' '}
+                  {status.phone_number || t('phoneNotAssigned')}
                 </div>
                 <div>
-                  <span className="font-medium text-foreground">Provider:</span>{' '}
+                  <span className="font-medium text-foreground">{t('provider')}</span>{' '}
                   {status.provider || 'retell'}
                 </div>
               </CardContent>
@@ -259,10 +261,10 @@ export function VoiceSettings() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-foreground">
                   <Phone className="size-4 text-primary" />
-                  Connect your Retell voice agent
+                  {t('connectTitle')}
                 </CardTitle>
                 <CardDescription className="text-muted-foreground">
-                  Enter a Retell API key to create the agent that answers your calls and uses the agenda tools.
+                  {t('connectHint')}
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -277,16 +279,16 @@ export function VoiceSettings() {
           <Card>
             <CardHeader>
               <CardTitle className="text-foreground">
-                {status?.connected ? 'Voice agent settings' : 'New voice agent'}
+                {status?.connected ? t('settingsTitle') : t('newTitle')}
               </CardTitle>
               <CardDescription className="text-muted-foreground">
-                Saving creates a new draft in Retell and publishes it. The current call will not be interrupted.
+                {t('settingsHint')}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-2">
-                  <Label htmlFor="voice-agent-name">Agent name</Label>
+                  <Label htmlFor="voice-agent-name">{t('agentNameLabel')}</Label>
                   <Input
                     id="voice-agent-name"
                     value={form.agentName}
@@ -295,7 +297,7 @@ export function VoiceSettings() {
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="voice-clinic-name">Clinic name</Label>
+                  <Label htmlFor="voice-clinic-name">{t('clinicNameLabel')}</Label>
                   <Input
                     id="voice-clinic-name"
                     value={form.clinicName}
@@ -304,7 +306,7 @@ export function VoiceSettings() {
                   />
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="voice-id">Voice ID</Label>
+                  <Label htmlFor="voice-id">{t('voiceIdLabel')}</Label>
                   <Input
                     id="voice-id"
                     value={form.voiceId}
@@ -312,11 +314,11 @@ export function VoiceSettings() {
                     placeholder="retell-Andrea"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Copy the voice ID from Retell. `retell-Andrea` speaks Spanish (Mexico).
+                    {t('voiceIdHint')}
                   </p>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="voice-language">Language</Label>
+                  <Label htmlFor="voice-language">{t('languageLabel')}</Label>
                   <Input
                     id="voice-language"
                     value={form.language}
@@ -326,7 +328,7 @@ export function VoiceSettings() {
                 </div>
                 <div className="grid gap-2 sm:col-span-2">
                   <Label htmlFor="voice-transfer-number">
-                    Reception transfer number (optional)
+                    {t('transferLabel')}
                   </Label>
                   <Input
                     id="voice-transfer-number"
@@ -335,12 +337,12 @@ export function VoiceSettings() {
                     placeholder="+529991234567"
                   />
                   <p className="text-xs text-muted-foreground">
-                    E.164 format. Leave this blank to keep the current number; without a transfer number, the agent takes a message when someone asks for a human.
+                    {t('transferHint')}
                   </p>
                 </div>
                 <div className="grid gap-2 sm:col-span-2">
                   <Label htmlFor="voice-api-key">
-                    Retell API key {status?.connected ? '(optional, to replace the stored key)' : '(required)'}
+                    {status?.connected ? t('apiKeyLabelOptional') : t('apiKeyLabelRequired')}
                   </Label>
                   <Input
                     id="voice-api-key"
@@ -352,30 +354,30 @@ export function VoiceSettings() {
                     placeholder="key_..."
                   />
                   <p className="text-xs text-muted-foreground">
-                    The key is encrypted and never shown again. It needs permission to manage agents and LLMs.
+                    {t('apiKeyHint')}
                   </p>
                 </div>
                 <div className="grid gap-2 sm:col-span-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Label htmlFor="voice-greeting">Greeting (optional)</Label>
+                    <Label htmlFor="voice-greeting">{t('greetingLabel')}</Label>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={useDefaultGreeting}
                     >
-                      Use default greeting
+                      {t('useDefaultGreeting')}
                     </Button>
                   </div>
                   <Textarea
                     id="voice-greeting"
                     value={form.greeting}
                     onChange={(e) => setField('greeting', e.target.value)}
-                    placeholder="Hola, soy Sofía, asistente virtual de tu consultorio. Esta llamada está siendo grabada…"
+                    placeholder={t('greetingPlaceholder')}
                     rows={3}
                   />
                   <p className="text-xs text-muted-foreground">
-                    The greeting must say that the call is being recorded. Leave it as is to keep the current greeting.
+                    {t('greetingHint')}
                   </p>
                 </div>
               </div>
@@ -383,10 +385,10 @@ export function VoiceSettings() {
               <div className="flex flex-wrap items-center gap-3">
                 <Button onClick={() => void save()} disabled={saving}>
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {status?.connected ? 'Save and publish new version' : 'Connect and publish agent'}
+                  {status?.connected ? t('savePublish') : t('connectPublish')}
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  The voice timezone follows the clinic&apos;s agenda schedule.
+                  {t('timezoneHint')}
                 </p>
               </div>
             </CardContent>

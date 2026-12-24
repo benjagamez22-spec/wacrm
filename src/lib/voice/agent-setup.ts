@@ -302,7 +302,7 @@ export async function provisionVoiceAgent(
   }
 
   const customGreeting = clean(input.greeting);
-  if (customGreeting && !/grab/i.test(customGreeting)) {
+  if (customGreeting && !/grab|record/i.test(customGreeting)) {
     throw new VoiceError(
       'greeting_requires_recording_notice',
       'El saludo debe avisar que la llamada está siendo grabada (LFPDPPP).',
