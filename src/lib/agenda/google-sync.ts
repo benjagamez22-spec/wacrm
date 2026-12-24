@@ -869,6 +869,19 @@ export interface GoogleCalendarSwitchResult {
   moved: number;
   old_events_deleted: number;
   errors: string[];
+  captured?: number;
+  reset_ok?: boolean;
+  sync?: {
+    skipped: boolean;
+    reason: string | null;
+    pushed: number;
+    pulled: number;
+    fullSync: boolean;
+    blocksUpserted: number;
+    blocksDeleted: number;
+    appointmentsUpdated: number;
+    errors: string[];
+  } | null;
 }
 
 /**
@@ -1003,8 +1016,9 @@ export async function switchGoogleCalendar(
     }
   }
 
+  let syncSummary: GoogleSyncSummary | null = null;
   try {
-    await syncGoogleAccount(accountId);
+    syncSummary = await syncGoogleAccount(accountId);
   } catch (error) {
     errors.push(
       error instanceof Error
@@ -1060,6 +1074,21 @@ export async function switchGoogleCalendar(
     moved,
     old_events_deleted: oldEventsDeleted,
     errors,
+    captured: toMigrate.length,
+    reset_ok: resetOk,
+    sync: syncSummary
+      ? {
+          skipped: syncSummary.skipped,
+          reason: syncSummary.reason ?? null,
+          pushed: syncSummary.pushed,
+          pulled: syncSummary.pulled,
+          fullSync: syncSummary.fullSync,
+          blocksUpserted: syncSummary.blocksUpserted,
+          blocksDeleted: syncSummary.blocksDeleted,
+          appointmentsUpdated: syncSummary.appointmentsUpdated,
+          errors: syncSummary.errors,
+        }
+      : null,
   };
 }
 
