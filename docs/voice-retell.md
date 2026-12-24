@@ -129,14 +129,21 @@ ficha del paciente (no en una ficha sintética). Si la llamada termina
 sin que el agente haya conocido el teléfono, se crea la ficha
 `Llamada web`.
 
+## Ajustes de Voz en el panel
+
+`Settings → Voice agent` (solo administradores) muestra el agente
+actual (estado, IDs, teléfono y proveedor) y permite actualizar nombre
+del agente, clínica, voice ID, idioma, saludo, número de transferencia y,
+opcionalmente, la API key de Retell. Guardar crea una versión borrador y
+la publica. El saludo debe avisar que la llamada se está grabando. El
+timezone del agente sigue el de la agenda.
+
 ## Pendiente de esta fase
 
 - Número telefónico (EE. UU. de Retell para demo; Twilio MX cuando salga
   el RFC) y atarlo al agente con `agent_version: "latest_published"`.
 - Herramienta de transferencia a recepción (se activa en el alta cuando
   exista `transfer_number`; falta el número real).
-- Pantalla de ajustes de Voz en el panel; hoy el alta se hace por el
-  endpoint de administración.
 - El resumen de Retell (`call_summary`) sale en inglés aunque la llamada
   sea en español; definir si se traduce o se genera en español.
 - Limpieza de los contactos/conversaciones de prueba de F1/F2 antes de
