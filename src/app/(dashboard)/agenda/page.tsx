@@ -369,7 +369,7 @@ export default function AgendaPage() {
           ? `Calendar changed, but some steps need attention: ${errors.join(" ").slice(0, 300)}`
           : `Google Calendar changed to ${
               json.data?.calendar_summary ?? selected?.summary ?? "the selected calendar"
-            }${moved ? ` (${moved} appointments moved)` : ""}.`,
+            }${moved ? ` (${moved} ${moved === 1 ? "appointment" : "appointments"} moved)` : ""}.`,
       });
     } catch (err) {
       setNotice({
@@ -511,7 +511,7 @@ export default function AgendaPage() {
                         value={calendarChoice}
                         onChange={(event) => setCalendarChoice(event.target.value)}
                         disabled={changingCalendar || syncing}
-                        className="h-8 max-w-[260px] rounded-lg border border-border bg-muted px-2 text-xs text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
+                        className="h-8 max-w-[340px] rounded-lg border border-border bg-muted px-2 text-xs text-foreground outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {calendars.map((calendar) => (
                           <option key={calendar.id} value={calendar.id}>
