@@ -9,7 +9,7 @@
 ## Catálogos
 
 - `messages/en.json` es la fuente de verdad.
-- `messages/es.json` contiene la traducción completa (1,611 textos).
+- `messages/es.json` contiene la traducción completa (1,670 textos).
 - `messages/ko.json` mantiene sus traducciones; las claves nuevas que no estaban traducidas se rellenaron con el valor inglés para conservar la paridad del test.
 - `src/i18n/request.ts` importa `en.json` y hace deep merge del locale seleccionado encima. Una clave ausente cae al inglés en lugar de mostrar la ruta cruda.
 - `src/i18n/messages.test.ts` verifica paridad de claves para `es` y `ko`. Si se agrega una clave a `en.json`, hay que agregarla también a los otros catálogos para que el test pase.
@@ -18,15 +18,19 @@
 
 - Navegación, login, panel, bandeja de entrada, agenda, contactos, embudos, difusiones, automatizaciones, notificaciones, agentes de IA y configuración.
 - Ajustes de voz, respuestas rápidas, apariencia y negocios/moneda.
-- Fechas: `src/lib/i18n/date-locale.ts` mapea `es`/`ko`/`en` a las locales de `date-fns`; los formateadores de inbox, agenda, notificaciones, uso de IA, automatizaciones, contactos y negocios usan el locale de la app. Los formatos con `Intl` usan `toLocaleDateString(locale, …)`.
+- Constructor de mensajes interactivos y su vista previa; errores de validación de payloads interactivos.
+- Barra, leyenda y fechas de ejecución del editor de Flujos; cierre accesible de diálogos y sheets.
+- Trigger SQL de notificaciones: título y cuerpo de asignaciones en español (migración `045_notifications_es.sql`).
+- Fechas: `src/lib/i18n/date-locale.ts` mapea `es`/`ko`/`en` a las locales de `date-fns`; los formateadores de inbox, agenda, notificaciones, uso de IA, automatizaciones, contactos, negocios y ejecuciones de Flujos usan el locale de la app. Los formatos con `Intl` usan `toLocaleDateString(locale, …)`.
 - Datos de arranque: plantillas de Automatizaciones (nombre, descripción y mensajes por defecto), nombres/descripciones de temas, etiquetas de moneda y embudo/etapas por defecto. La siembra de embudos para cuentas nuevas usa los textos traducidos y la cuenta actual quedó con `Embudo de ventas`.
-- Verificación: typecheck limpio; 16 vistas con Playwright en producción con `lang=es`; 1,611 textos validados con `@formatjs/icu-messageformat-parser` (0 errores). La suite completa conserva 5 fallas preexistentes ajenas a i18n (`date-utils` y `whatsapp/send`); el test de catálogos pasa.
+- Verificación: typecheck limpio; 16 vistas con Playwright en producción con `lang=es`; constructor interactivo, editor de Flujos (flujo de prueba creado y eliminado) y trigger de notificaciones (transacción con rollback) verificados; 1,670 textos validados con `@formatjs/icu-messageformat-parser` (0 errores). La suite completa conserva 5 fallas preexistentes ajenas a i18n (`date-utils` y `whatsapp/send`); el test de catálogos pasa.
 
 ## Pendientes conocidos
 
-- El constructor de Flujos (BETA) y el constructor de mensajes interactivos (compartido con Respuestas rápidas) aún conservan textos hardcodeados en inglés.
-- Las notificaciones generadas por la base (`title`/`body` del trigger de la migración `027_notifications.sql`) siguen en inglés. Actualmente no hay notificaciones almacenadas.
-- Las fechas de ejecuciones de Flujos y algunos identificadores técnicos de logs de Automatizaciones pueden verse sin traducir.
+- Las pantallas de registro (`/signup`) y de aceptación de invitación (`/join/[token]`) siguen en inglés, incluidas sus validaciones y el flujo de invitación.
+- Quedan toasts, errores y textos hardcodeados en el compositor de la bandeja (IA, grabación, subida), el hilo de mensajes, la configuración de WhatsApp, miembros/invitaciones, la ficha de contacto y algunos formularios de Flujos.
+- Algunos `aria-label`, placeholders y textos de estado siguen en inglés en formularios y controles.
+- El título de la pestaña del navegador y el favicon siguen siendo los genéricos de `wacrm` (no siguen el logo/nombre de la cuenta).
 - El catálogo coreano no está traducido para las funciones nuevas; usa respaldo en inglés.
 
 ## Cómo añadir texto
