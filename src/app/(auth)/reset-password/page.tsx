@@ -46,6 +46,38 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // Supabase recovery links may deliver the session as URL-hash tokens
+      // (implicit flow) instead of a ?code the server callback can exchange.
+      const hash = window.location.hash.replace(/^#/, '');
+      if (hash) {
+        const params = new URLSearchParams(hash);
+        const accessToken = params.get("access_token");
+        const refreshToken = params.get("refresh_token");
+        const type = params.get("type");
+        if (
+          accessToken &&
+          refreshToken &&
+          (!type || type === "recovery")
+        ) {
+          const { error: sessionError } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (!sessionError) {
+            window.history.replaceState(
+              null,
+              "",
+              window.location.pathname + window.location.search,
+            );
+            if (!cancelled) {
+              setHasSession(true);
+              setChecking(false);
+            }
+            return;
+          }
+        }
+      }
+
       const { data } = await supabase.auth.getSession();
       if (cancelled) return;
       setHasSession(!!data.session);
