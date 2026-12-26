@@ -15,7 +15,7 @@
     "createAccount": "Create account"
   },
   "Sidebar": {
-    "title": "CRM Template for WhatsApp",
+    "title": "737 Agency",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
     "agenda": "Agenda",
@@ -1510,7 +1510,8 @@
       "deals": "Deals & currency",
       "members": "Team members",
       "api": "API keys",
-      "voice": "Voice agent"
+      "voice": "Voice agent",
+      "brand": "Brand"
     },
     "groups": {
       "account": "Account",
@@ -1776,6 +1777,27 @@
       "save": "Save",
       "edit": "Edit",
       "delete": "Delete"
+    },
+    "brand": {
+      "title": "Brand",
+      "description": "Set the name and logo shown in the sidebar for this workspace. Upload your client logo or use the 737 Agency fallback.",
+      "logoLabel": "Logo",
+      "logoHint": "PNG, JPG, WebP, GIF or SVG, up to 2 MB. A horizontal logo with a transparent background works best.",
+      "uploadLogo": "Upload logo",
+      "changeLogo": "Change logo",
+      "removeLogo": "Remove logo",
+      "nameLabel": "Brand name",
+      "namePlaceholder": "e.g. Smile Clinic",
+      "nameHint": "Shown in the sidebar and used in team invitations.",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "saved": "Brand updated.",
+      "saveFailed": "Couldn't update the brand.",
+      "uploadFailed": "Couldn't upload the logo.",
+      "nameRequired": "Enter a brand name.",
+      "invalidFile": "Choose an image up to 2 MB.",
+      "adminOnly": "Only owners and admins can change the brand.",
+      "loading": "Loading brand..."
     }
   },
   "Agenda": {

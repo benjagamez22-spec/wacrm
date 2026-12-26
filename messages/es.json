@@ -135,7 +135,8 @@
       "deals": "Negocios y moneda",
       "members": "Miembros del equipo",
       "api": "Claves de API",
-      "voice": "Agente de voz"
+      "voice": "Agente de voz",
+      "brand": "Marca"
     },
     "groups": {
       "account": "Cuenta",
@@ -563,6 +564,27 @@
       "save": "Guardar",
       "edit": "Editar",
       "delete": "Eliminar"
+    },
+    "brand": {
+      "title": "Marca",
+      "description": "Configura el nombre y el logo que se muestran en la barra lateral de este espacio de trabajo. Sube el logo del cliente o usa el respaldo de 737 Agency.",
+      "logoLabel": "Logo",
+      "logoHint": "PNG, JPG, WebP, GIF o SVG de hasta 2 MB. Funciona mejor un logo horizontal con fondo transparente.",
+      "uploadLogo": "Subir logo",
+      "changeLogo": "Cambiar logo",
+      "removeLogo": "Quitar logo",
+      "nameLabel": "Nombre de la marca",
+      "namePlaceholder": "p. ej. Clínica Sonrisa",
+      "nameHint": "Se muestra en la barra lateral y en las invitaciones del equipo.",
+      "save": "Guardar cambios",
+      "saving": "Guardando...",
+      "saved": "Marca actualizada.",
+      "saveFailed": "No se pudo actualizar la marca.",
+      "uploadFailed": "No se pudo subir el logo.",
+      "nameRequired": "Escribe un nombre para la marca.",
+      "invalidFile": "Elige una imagen de hasta 2 MB.",
+      "adminOnly": "Solo propietarios y administradores pueden cambiar la marca.",
+      "loading": "Cargando marca..."
     }
   },
   "Flows": {
@@ -1716,7 +1738,7 @@
     }
   },
   "Sidebar": {
-    "title": "Plantilla de CRM para WhatsApp",
+    "title": "737 Agency",
     "dashboard": "Panel",
     "inbox": "Bandeja de entrada",
     "agenda": "Agenda",

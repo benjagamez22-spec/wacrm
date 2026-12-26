@@ -22,7 +22,6 @@ import {
   User,
   UserCog,
   Users,
-  UsersRound,
   Workflow,
   X,
   Zap,
@@ -118,21 +117,20 @@ import { useTranslations } from "next-intl";
 export function Sidebar({ open = false, onClose }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
-  const { profile, profileLoading, account, accountRole, signOut } = useAuth();
+  const { profile, account, accountRole, signOut } = useAuth();
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
-  // Only surface the account-name strip when it actually carries
-  // information. A solo user's personal account is named after them
-  // (the 017 signup trigger seeds it from `full_name`), so showing it
-  // here would just duplicate the user name in the footer below. Once
-  // the account is renamed or the user joins a shared account, the
-  // name diverges and the strip becomes meaningful — that's the signal
-  // we gate on. Wait for the profile fetch to settle first, otherwise
-  // the strip flashes in once the row resolves (a layout jump).
-  const showAccountStrip =
-    !profileLoading &&
-    !!account?.name &&
-    account.name !== profile?.full_name;
+  const roleMeta = accountRole ? ROLE_CHIP[accountRole] : null;
+  const RoleIcon = roleMeta?.icon;
+  const accountName = account?.name?.trim() ?? "";
+  const profileName = profile?.full_name?.trim() ?? "";
+  const hasCustomAccount =
+    accountName.length > 0 && accountName !== profileName;
+  const brandName = account?.logo_url
+    ? accountName || t("title")
+    : hasCustomAccount
+      ? accountName
+      : t("title");
 
   // Close the drawer when route changes — users opened it to navigate,
   // so once they pick a destination the drawer should get out of the way.
@@ -189,13 +187,39 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Logo row. On mobile we put a close button here; on desktop the
             close button is hidden since the sidebar is always-visible. */}
         <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-4">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <MessageSquare className="h-4 w-4" />
-            </div>
-            <span className="text-sm font-semibold text-foreground">
-              {t("title")}
-            </span>
+          <Link
+            href="/dashboard"
+            className="flex min-w-0 items-center gap-2"
+            aria-label={brandName}
+            title={brandName}
+          >
+            {account?.logo_url ? (
+              <img
+                src={account.logo_url}
+                alt=""
+                className="h-8 w-auto max-w-[150px] shrink-0 object-contain"
+              />
+            ) : hasCustomAccount ? (
+              <>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
+                  {accountName.charAt(0).toUpperCase()}
+                </span>
+                <span className="truncate text-sm font-semibold text-foreground">
+                  {accountName}
+                </span>
+              </>
+            ) : (
+              <>
+                <img
+                  src="/brand/737-agency.png"
+                  alt=""
+                  className="h-8 w-8 shrink-0 rounded-lg object-contain"
+                />
+                <span className="truncate text-sm font-semibold text-foreground">
+                  {t("title")}
+                </span>
+              </>
+            )}
           </Link>
           <button
             type="button"
@@ -297,39 +321,16 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
         {/* User section */}
         <div className="shrink-0 border-t border-border p-3">
-          {/* Account name display — surfaced only when the account
-              name differs from the user's own name (see
-              `showAccountStrip`). For a default solo account the two
-              match, so we hide it to avoid duplicating the user name
-              below; for renamed or shared accounts it tells the user
-              which account they're acting in. */}
-          {showAccountStrip && account?.name ? (
-            <div className="mb-2 flex items-center gap-2 px-3 text-xs text-muted-foreground">
-              <UsersRound className="size-3.5 shrink-0" />
-              {/* `title=` exposes the full name on hover when it
-                  gets truncated (long account names + narrow
-                  sidebars). Cheap a11y win. */}
-              <span className="truncate" title={account.name}>
-                {account.name}
+          {/* Keep the role visible without repeating the account name;
+              the brand mark at the top already shows the workspace. */}
+          {roleMeta && RoleIcon ? (
+            <div className="mb-2 flex items-center justify-end gap-2 px-3 text-xs text-muted-foreground">
+              <span
+                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${roleMeta.className}`}
+              >
+                <RoleIcon className="size-3" />
+                {t(roleMeta.labelKey as string)}
               </span>
-              {accountRole ? (
-                // Always render the chip — owners used to be
-                // invisible here, which made them indistinguishable
-                // from admins at a glance. Now everyone sees their
-                // role (with a colour cue) regardless of tier.
-                (() => {
-                  const meta = ROLE_CHIP[accountRole];
-                  const Icon = meta.icon;
-                  return (
-                    <span
-                      className={`ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${meta.className}`}
-                    >
-                      <Icon className="size-3" />
-                      {t(meta.labelKey as string)}
-                    </span>
-                  );
-                })()
-              ) : null}
             </div>
           ) : null}
           <DropdownMenu>

@@ -15,7 +15,7 @@
     "createAccount": "계정 만들기"
   },
   "Sidebar": {
-    "title": "WhatsApp용 CRM 템플릿",
+    "title": "737 Agency",
     "dashboard": "대시보드",
     "inbox": "인박스",
     "agenda": "일정",
@@ -1510,7 +1510,8 @@
       "deals": "딜 & 통화",
       "members": "팀원",
       "api": "API 키",
-      "voice": "음성 에이전트"
+      "voice": "음성 에이전트",
+      "brand": "Brand"
     },
     "groups": {
       "account": "계정",
@@ -1776,6 +1777,27 @@
       "save": "Save",
       "edit": "Edit",
       "delete": "Delete"
+    },
+    "brand": {
+      "title": "Brand",
+      "description": "Set the name and logo shown in the sidebar for this workspace. Upload your client logo or use the 737 Agency fallback.",
+      "logoLabel": "Logo",
+      "logoHint": "PNG, JPG, WebP, GIF or SVG, up to 2 MB. A horizontal logo with a transparent background works best.",
+      "uploadLogo": "Upload logo",
+      "changeLogo": "Change logo",
+      "removeLogo": "Remove logo",
+      "nameLabel": "Brand name",
+      "namePlaceholder": "e.g. Smile Clinic",
+      "nameHint": "Shown in the sidebar and used in team invitations.",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "saved": "Brand updated.",
+      "saveFailed": "Couldn't update the brand.",
+      "uploadFailed": "Couldn't upload the logo.",
+      "nameRequired": "Enter a brand name.",
+      "invalidFile": "Choose an image up to 2 MB.",
+      "adminOnly": "Only owners and admins can change the brand.",
+      "loading": "Loading brand..."
     }
   },
   "Agenda": {
