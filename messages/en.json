@@ -2049,5 +2049,28 @@
     "failExpiredBody": "This invitation has expired. Ask the account admin to send a new one — they take a few seconds to generate.",
     "failServerErrorTitle": "Something went wrong",
     "failServerErrorBody": "We couldn't verify this invitation right now. Try refreshing the page in a moment."
+  },
+  "ResetPasswordPage": {
+    "checking": "Checking reset link…",
+    "title": "Set a new password",
+    "description": "Choose a new password for your account.",
+    "newPassword": "New password",
+    "newPasswordPlaceholder": "At least 6 characters",
+    "confirmPassword": "Confirm password",
+    "confirmPasswordPlaceholder": "Repeat your new password",
+    "saving": "Saving...",
+    "updatePassword": "Update password",
+    "successTitle": "Password updated",
+    "successDescription": "You can now sign in with your new password.",
+    "goToSignIn": "Go to sign in",
+    "invalidTitle": "Invalid or expired link",
+    "invalidDescription": "This password reset link is invalid or has expired. Request a new one.",
+    "requestNewLink": "Request a new link",
+    "backToSignIn": "Back to sign in",
+    "errors": {
+      "passwordMismatch": "Passwords do not match",
+      "passwordTooShort": "Password must be at least 6 characters",
+      "updateFailed": "Couldn't update the password. Please request a new link."
+    }
   }
 }
