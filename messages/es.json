@@ -1961,5 +1961,8 @@
       "buttonFallback": "Botón",
       "menuFallback": "Menú"
     }
+  },
+  "Common": {
+    "close": "Cerrar"
   }
 }
