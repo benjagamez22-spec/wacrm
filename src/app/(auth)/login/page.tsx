@@ -55,7 +55,14 @@ function LoginPageInner() {
     });
 
     if (error) {
-      setError(error.message);
+      const message = error.message.toLowerCase();
+      if (message.includes("invalid login credentials")) {
+        setError(t("errors.invalidCredentials"));
+      } else if (message.includes("email not confirmed")) {
+        setError(t("errors.emailNotConfirmed"));
+      } else {
+        setError(t("errors.generic"));
+      }
       setLoading(false);
       return;
     }

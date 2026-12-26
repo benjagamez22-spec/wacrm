@@ -12,7 +12,12 @@
     "signingIn": "로그인 중...",
     "signIn": "로그인",
     "noAccount": "계정이 없으신가요?",
-    "createAccount": "계정 만들기"
+    "createAccount": "계정 만들기",
+    "errors": {
+      "invalidCredentials": "Incorrect email or password.",
+      "emailNotConfirmed": "Please confirm your email before signing in.",
+      "generic": "Couldn't sign in. Please try again."
+    }
   },
   "Sidebar": {
     "title": "737 Agency",
@@ -1964,5 +1969,85 @@
   },
   "Common": {
     "close": "Close"
+  },
+  "SignupPage": {
+    "titleInvite": "Create account & join",
+    "titleCreate": "Create account",
+    "descInvite": "Verify your email, then accept the invitation to join your team.",
+    "descCreate": "Get started with your WhatsApp CRM",
+    "successTitle": "Check your email",
+    "successPrefix": "We've sent a confirmation link to",
+    "successSuffix": ". Please check your inbox and click the link to verify your account.",
+    "backToSignIn": "Back to sign in",
+    "fullName": "Full name",
+    "fullNamePlaceholder": "John Doe",
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "passwordPlaceholder": "At least 6 characters",
+    "confirmPassword": "Confirm password",
+    "confirmPasswordPlaceholder": "Repeat your password",
+    "creatingAccount": "Creating account...",
+    "createAccount": "Create account",
+    "alreadyHaveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "errors": {
+      "passwordMismatch": "Passwords do not match",
+      "passwordTooShort": "Password must be at least 6 characters",
+      "emailInUse": "An account with that email already exists.",
+      "signupFailed": "Couldn't create the account. Please try again."
+    }
+  },
+  "ForgotPasswordPage": {
+    "title": "Reset password",
+    "description": "Enter your email and we'll send you a reset link",
+    "emailLabel": "Email",
+    "emailPlaceholder": "you@example.com",
+    "sending": "Sending...",
+    "sendResetLink": "Send reset link",
+    "backToSignIn": "Back to sign in",
+    "successTitle": "Check your email",
+    "successPrefix": "We've sent a password reset link to",
+    "successSuffix": ". Please check your inbox.",
+    "errors": {
+      "sendFailed": "Couldn't send the reset link. Please try again."
+    }
+  },
+  "JoinPage": {
+    "verifying": "Verifying invitation…",
+    "tryAgain": "Try again",
+    "createAccountInstead": "Create a new account instead",
+    "signIn": "Sign in",
+    "invitedToPrefix": "You're invited to",
+    "joinAsPrefix": "You'll join as",
+    "linkValidUntil": "Link valid until {date}.",
+    "roleAdmin": "Admin",
+    "roleAgent": "Agent",
+    "roleViewer": "Viewer",
+    "accepting": "Accepting…",
+    "acceptInvitation": "Accept invitation",
+    "acceptNotePrefix": "Accepting moves your login into",
+    "acceptNoteSuffix": ". Your empty personal account from signup will be cleaned up.",
+    "conflictTitle": "Can't join {account} with this account",
+    "conflictDescription": "Your current account already has data or belongs to another team. To join this invitation, sign out and create an account with a different email.",
+    "conflictNotePrefix": "To join",
+    "conflictNoteSuffix": ", sign out and sign up again with a different email address. The invite link stays valid as long as it hasn't expired.",
+    "staySignedIn": "Stay signed in",
+    "signingOut": "Signing out…",
+    "signOutDifferentEmail": "Sign out & use a different email",
+    "createAccountJoin": "Create account & join",
+    "alreadyHaveAccount": "I already have an account",
+    "toastWelcome": "Welcome to the team!",
+    "toastAcceptError": "Couldn't accept the invitation.",
+    "toastNetworkError": "Couldn't reach the server.",
+    "toastSignOutError": "Couldn't sign out. Try refreshing the page.",
+    "failNotFoundTitle": "Invite not found",
+    "failNotFoundBody": "This link doesn't match a valid invitation. Double-check the URL or ask the person who invited you to send a new one.",
+    "failUsedTitle": "Invite already used",
+    "failUsedBody": "This invitation has already been accepted. If that wasn't you, ask the account admin to send a fresh link.",
+    "failExpiredTitle": "Invite expired",
+    "failExpiredBody": "This invitation has expired. Ask the account admin to send a new one — they take a few seconds to generate.",
+    "failServerErrorTitle": "Something went wrong",
+    "failServerErrorBody": "We couldn't verify this invitation right now. Try refreshing the page in a moment."
   }
 }
