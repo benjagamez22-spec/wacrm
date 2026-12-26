@@ -776,7 +776,8 @@
           "label": "Fin",
           "blurb": "Finaliza el flujo"
         }
-      }
+      },
+      "editorViewAria": "Vista del editor"
     },
     "validation": {
       "noIssues": "No hay problemas. Listo para activar.",
@@ -807,6 +808,24 @@
       "modeRemove": "Quitar",
       "tagPicked": "{mode} etiqueta {tag}…",
       "tagNone": "{mode} etiqueta (ninguna seleccionada)"
+    },
+    "header": {
+      "backToFlows": "Volver a Flujos",
+      "flowNamePlaceholder": "Nombre del flujo",
+      "flowNameAria": "Nombre del flujo",
+      "unsavedChanges": "Cambios sin guardar: pulsa Guardar para conservarlos",
+      "edited": "Editado",
+      "runs": "Ejecuciones",
+      "delete": "Eliminar",
+      "pause": "Pausar",
+      "activate": "Activar",
+      "save": "Guardar",
+      "fixIssues": "Corrige los problemas de abajo antes de activar",
+      "descriptionPlaceholder": "Agrega una descripción breve (interna: los clientes no la ven)",
+      "descriptionAria": "Descripción del flujo",
+      "statusDraft": "Borrador",
+      "statusActive": "Activo",
+      "statusArchived": "Archivado"
     }
   },
   "Contacts": {
@@ -1915,5 +1934,32 @@
     "markReadError": "No se pudo marcar la notificación como leída",
     "markAllError": "No se pudieron marcar todas como leídas",
     "unreadAria": "Sin leer"
+  },
+  "Interactive": {
+    "builder": {
+      "kindButtons": "Botones de respuesta",
+      "kindList": "Lista",
+      "bodyLabel": "Cuerpo",
+      "bodyPlaceholder": "Lo que el cliente lee arriba de las opciones",
+      "headerOptional": "Encabezado (opcional)",
+      "footerOptional": "Pie de mensaje (opcional)",
+      "showReplyIds": "Mostrar IDs de respuesta (avanzado)",
+      "preview": "Vista previa",
+      "buttonsLabel": "Botones ({current}/{max})",
+      "buttonLabelPlaceholder": "Texto del botón",
+      "addButton": "Agregar botón",
+      "listButtonLabel": "Texto del botón de lista",
+      "rowsLabel": "Filas ({current}/{max})",
+      "sectionTitlePlaceholder": "Título de sección (opcional)",
+      "rowTitlePlaceholder": "Título de la fila",
+      "rowDescriptionPlaceholder": "Descripción (opcional)",
+      "addRow": "Agregar fila",
+      "addSection": "Agregar sección"
+    },
+    "preview": {
+      "bodyPlaceholder": "Cuerpo del mensaje…",
+      "buttonFallback": "Botón",
+      "menuFallback": "Menú"
+    }
   }
 }
