@@ -60,7 +60,7 @@ export async function verifyPhoneNumber(
     headers: { Authorization: `Bearer ${accessToken}` },
   })
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
   return response.json()
 }
@@ -148,7 +148,7 @@ export async function registerPhoneNumber(
   } catch {
     /* keep empty */
   }
-  const message = data.error?.message ?? `Meta API error: ${response.status}`
+  const message = data.error?.message ?? `WhatsApp API error: ${response.status}`
   if (/already.*registered/i.test(message)) {
     return { success: true, alreadyRegistered: true }
   }
@@ -174,7 +174,7 @@ export async function subscribeWabaToApp(
     headers: { Authorization: `Bearer ${accessToken}` },
   })
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
 }
 
@@ -205,7 +205,7 @@ export async function getSubscribedApps(
     headers: { Authorization: `Bearer ${accessToken}` },
   })
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
   const data = (await response.json()) as { data?: SubscribedApp[] }
   return data.data ?? []
@@ -253,7 +253,7 @@ export async function sendTextMessage(
     body: JSON.stringify(body),
   })
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
   const data = await response.json()
   return { messageId: data.messages[0].id }
@@ -319,7 +319,7 @@ export async function sendMediaMessage(
     body: JSON.stringify(body),
   })
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
   const data = await response.json()
   return { messageId: data.messages[0].id }
@@ -437,7 +437,7 @@ export async function sendTemplateMessage(
     body: JSON.stringify(body),
   })
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
   const data = await response.json()
   return { messageId: data.messages[0].id }
@@ -565,11 +565,11 @@ export async function submitMessageTemplate(
     body: JSON.stringify(payload),
   })
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
   const data = await response.json()
   if (!data?.id) {
-    throw new Error('Meta accepted the template but returned no id.')
+    throw new Error('WhatsApp accepted the template but returned no id.')
   }
   return {
     id: String(data.id),
@@ -617,7 +617,7 @@ export async function editMessageTemplate(
     body: JSON.stringify(body),
   })
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
   const data = await response.json().catch(() => ({}))
   return { success: data?.success !== false }
@@ -655,7 +655,7 @@ export async function deleteMessageTemplate(
   // side, and we still want the local row removed.
   if (response.status === 404) return
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
 }
 
@@ -697,7 +697,7 @@ export async function sendReactionMessage(
     }),
   })
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
   const data = await response.json()
   return { messageId: data.messages[0].id }
@@ -827,7 +827,7 @@ export async function sendInteractiveButtons(
     body: JSON.stringify(body),
   })
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
   const data = await response.json()
   return { messageId: data.messages[0].id }
@@ -959,7 +959,7 @@ export async function sendInteractiveList(
     body: JSON.stringify(body),
   })
   if (!response.ok) {
-    await throwMetaError(response, `Meta API error: ${response.status}`)
+    await throwMetaError(response, `WhatsApp API error: ${response.status}`)
   }
   const data = await response.json()
   return { messageId: data.messages[0].id }
@@ -1014,7 +1014,7 @@ export async function getMediaUrl(
     await throwMetaError(response, `Media fetch failed: ${response.status}`)
   }
   const data = await response.json()
-  if (!data.url) throw new Error('Media URL not found in Meta response')
+  if (!data.url) throw new Error('Media URL not found in WhatsApp response')
   return { url: data.url, mimeType: data.mime_type || 'application/octet-stream' }
 }
 

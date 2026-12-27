@@ -34,7 +34,7 @@
 
 ## Verificación
 
-- `npm run typecheck` limpio; suite 735/740 (las 5 fallas preexistentes).
+- `npm run typecheck` limpio; suite 736/741 (las 5 fallas preexistentes).
 - Playwright en producción: `Instrument Sans` y "Instrument Sans Fallback" en `body` y títulos; `Geist Mono` y su fallback en `.font-mono`; `document.title` = `737 Agency · CRM`.
 - 16 vistas principales revisadas con Playwright en español; sin faltantes ni textos ingleses en los checks.
 - Capturas de referencia: `ui-check/es-dashboard.png`, `ui-check/es-agenda.png`, `ui-check/es-settings.png`, `ui-check/agenda-settings.png`, `ui-check/manual-appointment-rescheduled.png`.

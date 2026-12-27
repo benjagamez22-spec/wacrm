@@ -154,7 +154,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            'Template row is malformed locally — run "Sync from Meta" in Settings to repair it before broadcasting.',
+            'Template row is malformed locally — run "Sync from WhatsApp" in Settings to repair it before broadcasting.',
         },
         { status: 500 },
       )

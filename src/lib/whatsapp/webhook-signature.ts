@@ -26,7 +26,7 @@ export function verifyMetaWebhookSignature(
   if (!secret) {
     console.error(
       '[webhook] META_APP_SECRET is not set — rejecting request. ' +
-        'Configure the env var (Meta → App Settings → Basic → App Secret) ' +
+        'Configure the env var (WhatsApp → App Settings → Basic → App Secret) ' +
         'to enable signature verification.',
     )
     return false

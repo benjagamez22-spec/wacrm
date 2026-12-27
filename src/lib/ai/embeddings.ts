@@ -65,7 +65,7 @@ export async function embedTexts(
     }
 
     if (!res.ok) {
-      throw await providerHttpError('OpenAI embeddings', res)
+      throw await providerHttpError('AI provider', res)
     }
 
     const data = (await res.json().catch(() => null)) as EmbeddingResponse | null

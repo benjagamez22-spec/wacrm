@@ -235,7 +235,7 @@ function buildAgentSettings(params: {
     voice_speed: 0.9,
     language: params.language,
     timezone: params.timezone,
-    webhook_url: `${params.baseUrl}/api/voice/retell/webhook`,
+    webhook_url: `${params.baseUrl}/api/voice/agent/webhook`,
     webhook_events: ['call_ended', 'call_analyzed'],
     opt_in_signed_url: true,
     end_call_after_silence_ms: 20_000,
@@ -442,7 +442,7 @@ export async function provisionVoiceAgent(
     timezone,
     phoneNumber: existing?.phone_number ?? null,
     transferNumber,
-    webhookUrl: `${baseUrl}/api/voice/retell/webhook`,
+    webhookUrl: `${baseUrl}/api/voice/agent/webhook`,
   };
 }
 

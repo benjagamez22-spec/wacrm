@@ -103,7 +103,7 @@ export async function PATCH(
       return NextResponse.json(
         {
           error:
-            'This template was never submitted to Meta — use New Template to submit it instead.',
+            'This template was never submitted to WhatsApp — use New Template to submit it instead.',
         },
         { status: 400 },
       )
@@ -122,7 +122,7 @@ export async function PATCH(
       return NextResponse.json(
         {
           error:
-            'AUTHENTICATION templates are not editable here — manage them in Meta WhatsApp Manager.',
+            'AUTHENTICATION templates are not editable here — manage them in WhatsApp WhatsApp Manager.',
         },
         { status: 400 },
       )
@@ -170,7 +170,7 @@ export async function PATCH(
           components: metaPayload.components,
         })
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'Meta edit failed.'
+        const message = e instanceof Error ? e.message : 'WhatsApp edit failed.'
         await supabase
           .from('message_templates')
           .update({
@@ -207,7 +207,7 @@ export async function PATCH(
     if (updErr) {
       return NextResponse.json(
         {
-          error: `Edited on Meta but failed to save locally: ${updErr.message}. Run "Sync from Meta" to recover.`,
+          error: `Edited on WhatsApp but failed to save locally: ${updErr.message}. Run "Sync from WhatsApp" to recover.`,
         },
         { status: 500 },
       )
@@ -285,7 +285,7 @@ export async function DELETE(
         .single()
       if (configError || !config || !config.waba_id) {
         return NextResponse.json(
-          { error: 'WhatsApp not configured — cannot delete on Meta.' },
+          { error: 'WhatsApp not configured — cannot delete on WhatsApp.' },
           { status: 400 },
         )
       }
@@ -298,7 +298,7 @@ export async function DELETE(
           metaTemplateId: existing.meta_template_id,
         })
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'Meta delete failed.'
+        const message = e instanceof Error ? e.message : 'WhatsApp delete failed.'
         return NextResponse.json({ error: message }, { status: 502 })
       }
     }
@@ -310,7 +310,7 @@ export async function DELETE(
     if (delErr) {
       return NextResponse.json(
         {
-          error: `Deleted on Meta but failed to delete locally: ${delErr.message}.`,
+          error: `Deleted on WhatsApp but failed to delete locally: ${delErr.message}.`,
         },
         { status: 500 },
       )

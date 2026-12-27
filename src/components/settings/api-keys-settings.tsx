@@ -46,7 +46,6 @@ import { SettingsPanelHead } from './settings-panel-head';
 interface ApiKey {
   id: string;
   name: string;
-  key_prefix: string;
   scopes: string[];
   last_used_at: string | null;
   expires_at: string | null;
@@ -210,9 +209,7 @@ export function ApiKeysSettings() {
                           </Badge>
                         )}
                       </div>
-                      <p className="text-muted-foreground mt-0.5 font-mono text-xs">
-                        {k.key_prefix}…
-                      </p>
+
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {k.scopes.length === 0 ? (
                           <span className="text-muted-foreground text-xs">

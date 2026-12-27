@@ -62,7 +62,7 @@ Para reagendado, `POST /api/agenda/availability` recibe `{ "appointmentId": "uui
 ## Verificación
 
 - `npm run typecheck`: limpio.
-- Suite completa: 735/740; las 5 fallas son preexistentes (`date-utils` y `whatsapp/send`).
+- Suite completa: 736/741; las 5 fallas son preexistentes (`date-utils` y `whatsapp/send`).
 - Ajustes → Agenda (E2E real): alta y borrado de un servicio, un bloqueo y un consultorio temporal; cleanup 0. Captura: `ui-check/agenda-settings.png`.
 - Alta manual (E2E real): contacto de prueba, `2027-01-15 16:00` en `America/Mexico_City`; respuesta 201 con `created_by: operator`; cita visible. El mismo flujo reagendó a las 16:30 (PATCH 200); se limpiaron las dos filas y se eliminó el evento de Google. No quedaron citas, bloqueos, servicios ni consultorios de prueba.
 - Capturas: `ui-check/manual-appointment-dialog.png`, `ui-check/manual-appointment-created.png` y `ui-check/manual-appointment-rescheduled.png`.

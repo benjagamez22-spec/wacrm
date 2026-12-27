@@ -70,7 +70,7 @@ export function VoiceSettings() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/voice/retell', { cache: 'no-store' });
+      const res = await fetch('/api/voice/agent', { cache: 'no-store' });
       const json = (await res.json().catch(() => ({}))) as {
         data?: VoiceAgentStatus;
         error?: string;
@@ -145,7 +145,7 @@ export function VoiceSettings() {
 
     setSaving(true);
     try {
-      const res = await fetch('/api/voice/retell/provision', {
+      const res = await fetch('/api/voice/agent/provision', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

@@ -178,32 +178,6 @@ export function AiUsageCard() {
               />
             </div>
 
-            {data.by_model.length > 0 && (
-              <div>
-                <p className="mb-2 text-xs font-medium text-muted-foreground">
-                  {t('byModel')}
-                </p>
-                <ul className="divide-y divide-border rounded-md border border-border">
-                  {data.by_model.map((m) => (
-                    <li
-                      key={`${m.provider}:${m.model}`}
-                      className="flex items-center justify-between px-3 py-2 text-sm"
-                    >
-                      <span className="min-w-0 truncate">
-                        <span className="text-foreground">{m.model}</span>{' '}
-                        <span className="text-xs text-muted-foreground">
-                          ({m.provider})
-                        </span>
-                      </span>
-                      <span className="flex-shrink-0 tabular-nums text-muted-foreground">
-                        {formatCompactNumber(m.tokens)} tok · {t('calls', { count: m.calls })}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
             {data.truncated && (
               <p className="text-xs text-muted-foreground">
                 {t('truncated')}

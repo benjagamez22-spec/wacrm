@@ -334,7 +334,7 @@ export async function sendMessageToConversation(
     }
     if (!parent.message_id) {
       console.warn(
-        '[send-message] reply target has no Meta message_id; sending without context'
+        '[send-message] reply target has no WhatsApp message_id; sending without context'
       );
     } else {
       contextMessageId = parent.message_id;
@@ -355,7 +355,7 @@ export async function sendMessageToConversation(
     if (data && !isMessageTemplate(data)) {
       throw new SendMessageError(
         'template_malformed',
-        'Template row is malformed locally — run "Sync from Meta" in Settings to repair it.',
+        'Template row is malformed locally — run "Sync from WhatsApp" in Settings to repair it.',
         500
       );
     }
@@ -450,7 +450,7 @@ export async function sendMessageToConversation(
         }
         lastError = err;
         console.warn(
-          `[send-message] variant "${variant}" rejected by Meta, trying next…`
+          `[send-message] variant "${variant}" rejected by WhatsApp, trying next…`
         );
       }
     }
@@ -458,9 +458,9 @@ export async function sendMessageToConversation(
     if (lastError) throw lastError;
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : 'Unknown Meta API error';
-    console.error('[send-message] Meta send failed for all variants:', message);
-    throw new SendMessageError('meta_error', `Meta API error: ${message}`, 502);
+      err instanceof Error ? err.message : 'Unknown WhatsApp API error';
+    console.error('[send-message] WhatsApp send failed for all variants:', message);
+    throw new SendMessageError('meta_error', `WhatsApp API error: ${message}`, 502);
   }
 
   if (workingPhone !== sanitizedPhone) {
@@ -503,7 +503,7 @@ export async function sendMessageToConversation(
     console.error('[send-message] error inserting sent message:', msgError);
     throw new SendMessageError(
       'db_error',
-      `Message sent to Meta but failed to save to DB: ${msgError.message}`,
+      `Message sent to WhatsApp but failed to save to DB: ${msgError.message}`,
       500
     );
   }

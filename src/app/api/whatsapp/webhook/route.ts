@@ -862,7 +862,7 @@ async function parseMessageContent(
       return `/api/whatsapp/media/${mediaId}`
     } catch (error) {
       console.error(
-        `Failed to verify media ${mediaId} with Meta:`,
+        `Failed to verify media ${mediaId} with WhatsApp:`,
         error instanceof Error ? error.message : error
       )
       return null

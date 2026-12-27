@@ -1,8 +1,8 @@
-# MCP server
+﻿# MCP server
 
 wacrm ships a [Model Context Protocol](https://modelcontextprotocol.io)
-server so you can drive your CRM from AI assistants — Claude Desktop,
-Claude Code, Cursor, and any other MCP client — in natural language:
+server so you can drive your CRM from AI assistants â€” Claude Desktop,
+Claude Code, Cursor, and any other MCP client â€” in natural language:
 
 > "How many conversations are still open today?"
 > "Show the last five messages with +1 415 555 0123."
@@ -16,7 +16,7 @@ other API call.
 
 ## Quick start
 
-1. Create an API key in the dashboard: **Settings → API keys**. Grant
+1. Create an API key in the dashboard: **Settings â†’ API keys**. Grant
    only the scopes your assistant needs (a read-only assistant only
    needs the `*:read` scopes).
 2. Add the server to your MCP client config:
@@ -29,14 +29,14 @@ other API call.
          "args": ["-y", "wacrm-mcp"],
          "env": {
            "WACRM_BASE_URL": "https://crm.example.com",
-           "WACRM_API_KEY": "wacrm_live_xxxxxxxxxxxxxxxxxxxxxxxx"
+           "WACRM_API_KEY": "crm_live_xxxxxxxxxxxxxxxxxxxxxxxx"
          }
        }
      }
    }
    ```
 
-That's **read-only** — the safe default. To let the assistant change
+That's **read-only** â€” the safe default. To let the assistant change
 data or send messages, add `"WACRM_ENABLE_WRITES": "true"` (and
 `"WACRM_ENABLE_BROADCASTS": "true"` for mass sends) to `env`.
 
@@ -45,7 +45,7 @@ data or send messages, add `"WACRM_ENABLE_WRITES": "true"` (and
 - **Reads (always on):** `whoami`, contacts (list/get), conversations
   (list/get), messages (list), broadcast status.
 - **Writes (opt-in):** send a message, create/update a contact.
-- **Broadcasts (opt-in):** launch a template broadcast — requires an
+- **Broadcasts (opt-in):** launch a template broadcast â€” requires an
   explicit `confirm` and is marked destructive.
 
 ## Safety
@@ -56,3 +56,4 @@ scopes. Give an assistant a read-only key and read-only config and it
 physically cannot send anything. See the
 [server README](../mcp-server/README.md) for the full tool list and
 safety model.
+

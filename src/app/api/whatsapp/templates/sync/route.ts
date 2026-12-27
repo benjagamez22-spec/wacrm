@@ -177,7 +177,7 @@ export async function POST() {
       })
 
       if (!metaRes.ok) {
-        let metaErr = `Meta API error: ${metaRes.status}`
+        let metaErr = `WhatsApp API error: ${metaRes.status}`
         try {
           const body = await metaRes.json()
           if (body?.error?.message) metaErr = body.error.message

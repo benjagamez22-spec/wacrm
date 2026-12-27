@@ -29,7 +29,7 @@ export async function POST(request: Request) {
     const provider = body.provider as AiProvider
     if (provider !== 'openai' && provider !== 'anthropic') {
       return NextResponse.json(
-        { error: 'provider must be "openai" or "anthropic"' },
+        { error: 'provider must be a supported AI provider' },
         { status: 400 },
       )
     }

@@ -11,7 +11,7 @@ describe('appointmentEventDescription', () => {
     const text = appointmentEventDescription('Paciente con gripa, tos y congestión nasal.');
     expect(text).toContain('Cita confirmada.');
     expect(text).toContain('Notas: Paciente con gripa, tos y congestión nasal.');
-    expect(text).not.toMatch(/wacrm|retell|zernio|supabase/i);
+    expect(text).not.toMatch(/wacrm|retell|zernio|supabase|openai|anthropic|\bmeta\b/i);
     expect(text).not.toMatch(/sincronizada con/i);
   });
 

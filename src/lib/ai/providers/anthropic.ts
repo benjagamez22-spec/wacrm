@@ -64,7 +64,7 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
   }
 
   if (!res.ok) {
-    throw await providerHttpError('Anthropic', res)
+    throw await providerHttpError('AI provider', res)
   }
 
   const data = (await res.json().catch(() => null)) as AnthropicResponse | null
@@ -74,7 +74,7 @@ export async function generateAnthropic(args: ProviderArgs): Promise<ProviderRes
     .join('')
     .trim()
   if (!text) {
-    throw new AiError('Anthropic returned an empty response.', {
+    throw new AiError('The AI provider returned an empty response.', {
       code: 'empty_response',
     })
   }

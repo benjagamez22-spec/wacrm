@@ -126,7 +126,7 @@ async function handleStatusUpdate(
   const update: Record<string, unknown> = {
     status,
     rejection_reason:
-      status === 'REJECTED' ? value.reason ?? 'Rejected by Meta' : null,
+      status === 'REJECTED' ? value.reason ?? 'Rejected by WhatsApp' : null,
     submission_error: null,
   }
 
@@ -207,9 +207,9 @@ async function handleQualityUpdate(
  */
 function handleComponentsUpdate(value: TemplateComponentsUpdateValue): void {
   console.info(
-    '[template-webhook] components updated by Meta for template',
+    '[template-webhook] components updated by WhatsApp for template',
     value.message_template_id,
     value.message_template_name,
-    '— run "Sync from Meta" in Settings to pull the new components.',
+    '— run "Sync from WhatsApp" in Settings to pull the new components.',
   )
 }

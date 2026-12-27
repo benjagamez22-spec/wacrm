@@ -107,7 +107,7 @@ export function validateFooter(footerText: string | undefined): void {
     );
   }
   if (extractVariableIndices(footerText).length > 0) {
-    throw new Error('Footer text cannot contain {{N}} variables (Meta rule).');
+    throw new Error('Footer text cannot contain {{N}} variables (WhatsApp rule).');
   }
 }
 
@@ -137,11 +137,11 @@ export function validateHeader(
     const indices = extractVariableIndices(header_content);
     if (indices.length > 1) {
       throw new Error(
-        `Text header supports at most one variable — found ${indices.length} (Meta rule).`,
+        `Text header supports at most one variable — found ${indices.length} (WhatsApp rule).`,
       );
     }
     if (indices.length === 1 && indices[0] !== 1) {
-      throw new Error('Text header variable must be {{1}} (Meta rule).');
+      throw new Error('Text header variable must be {{1}} (WhatsApp rule).');
     }
     return { variableCount: indices.length };
   }
@@ -243,18 +243,18 @@ export function validateButtons(buttons: TemplateButton[] | undefined): void {
         const urlVars = extractVariableIndices(b.url);
         if (urlVars.length > 1) {
           throw new Error(
-            `URL button #${i + 1} can have at most one variable (Meta rule).`,
+            `URL button #${i + 1} can have at most one variable (WhatsApp rule).`,
           );
         }
         if (urlVars.length === 1) {
           if (urlVars[0] !== 1) {
             throw new Error(
-              `URL button #${i + 1} variable must be {{1}} (Meta rule).`,
+              `URL button #${i + 1} variable must be {{1}} (WhatsApp rule).`,
             );
           }
           if (!b.example?.trim()) {
             throw new Error(
-              `URL button #${i + 1} uses {{1}} — Meta requires an example value.`,
+              `URL button #${i + 1} uses {{1}} — WhatsApp requires an example value.`,
             );
           }
         }

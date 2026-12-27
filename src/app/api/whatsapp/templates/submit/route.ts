@@ -112,7 +112,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            'AUTHENTICATION templates are not yet supported here — create them in Meta WhatsApp Manager and use "Sync from Meta".',
+            'AUTHENTICATION templates are not yet supported here — create them in WhatsApp WhatsApp Manager and use "Sync from WhatsApp".',
         },
         { status: 400 },
       )
@@ -187,7 +187,7 @@ export async function POST(request: Request) {
         metaTemplateId = meta.id
         metaStatus = meta.status
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'Meta submit failed.'
+        const message = e instanceof Error ? e.message : 'WhatsApp submit failed.'
         // Persist the failure so the user can retry; row stays DRAFT
         // until they fix and re-submit.
         await upsertTemplateRow(
@@ -202,7 +202,7 @@ export async function POST(request: Request) {
         return NextResponse.json(
           {
             error: isRateLimit
-              ? 'Meta rate limit hit (100 template creates per hour). Try again later.'
+              ? 'WhatsApp rate limit hit (100 template creates per hour). Try again later.'
               : message,
           },
           { status: isRateLimit ? 429 : 502 },
@@ -225,7 +225,7 @@ export async function POST(request: Request) {
       // so the user can recover via "Sync from Meta".
       return NextResponse.json(
         {
-          error: `Submitted to Meta but failed to save locally: ${upsertErr.message}. Run "Sync from Meta" to recover.`,
+          error: `Submitted to WhatsApp but failed to save locally: ${upsertErr.message}. Run "Sync from WhatsApp" to recover.`,
           meta_template_id: metaTemplateId,
         },
         { status: 500 },

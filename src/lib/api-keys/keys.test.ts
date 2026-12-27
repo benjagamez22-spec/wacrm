@@ -35,17 +35,21 @@ describe('generateApiKey', () => {
 
 describe('hashApiKey', () => {
   it('is deterministic', () => {
-    expect(hashApiKey('wacrm_live_abc')).toBe(hashApiKey('wacrm_live_abc'));
+    expect(hashApiKey('crm_live_abc')).toBe(hashApiKey('crm_live_abc'));
   });
 
   it('differs for different inputs', () => {
-    expect(hashApiKey('wacrm_live_abc')).not.toBe(hashApiKey('wacrm_live_abd'));
+    expect(hashApiKey('crm_live_abc')).not.toBe(hashApiKey('crm_live_abd'));
   });
 });
 
 describe('looksLikeApiKey', () => {
   it('accepts a well-formed key', () => {
     expect(looksLikeApiKey(generateApiKey().plaintext)).toBe(true);
+  });
+
+  it('accepts a legacy-issued key for compatibility', () => {
+    expect(looksLikeApiKey('wacrm_live_legacy-body')).toBe(true);
   });
 
   it('rejects the bare prefix, empty, and foreign tokens', () => {
@@ -57,7 +61,7 @@ describe('looksLikeApiKey', () => {
 
 describe('timingSafeHexEqual', () => {
   it('is true for identical digests', () => {
-    const h = hashApiKey('wacrm_live_xyz');
+    const h = hashApiKey('crm_live_xyz');
     expect(timingSafeHexEqual(h, h)).toBe(true);
   });
 

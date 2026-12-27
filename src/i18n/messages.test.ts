@@ -57,7 +57,10 @@ describe('customer-facing message hygiene', () => {
           for (const [k, v] of Object.entries(node)) walk(v, path ? `${path}.${k}` : k);
           return;
         }
-        if (typeof node === 'string' && /wacrm|retell|zernio|supabase/i.test(node)) {
+        if (
+          typeof node === 'string' &&
+          /(wacrm|retell|zernio|supabase|openai|anthropic|\bmeta\b)/i.test(node)
+        ) {
           offenders.push(`${path}: ${node}`);
         }
       };

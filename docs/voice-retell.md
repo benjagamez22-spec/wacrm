@@ -65,7 +65,7 @@ sintética `Llamada web`.
 Con sesión de administrador en wacrm:
 
 ```http
-POST /api/voice/retell/provision
+POST /api/voice/agent/provision
 Content-Type: application/json
 
 {
@@ -89,14 +89,14 @@ Content-Type: application/json
   la publicada, se actualizan agente + LLM y se publica. Las versiones
   publicadas en Retell son inmutables.
 
-`GET /api/voice/retell` devuelve la configuración sin secretos
+`GET /api/voice/agent` devuelve la configuración sin secretos
 (`agent_id`, `llm_id`, `phone_number`, `voice_id`, etc.).
 
 ## Webhook
 
 El agente se crea con:
 
-- `webhook_url = https://<wacrm>/api/voice/retell/webhook`
+- `webhook_url = https://<wacrm>/api/voice/agent/webhook`
 - `webhook_events = ["call_ended", "call_analyzed"]`
 - `opt_in_signed_url = true`
 

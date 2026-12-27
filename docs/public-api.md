@@ -1,8 +1,8 @@
 # Public API (`/api/v1`)
 
 The public API lets you drive your wacrm instance from your own
-scripts and automations — send messages, manage contacts, launch
-broadcasts — without going through the dashboard UI.
+scripts and automations â€” send messages, manage contacts, launch
+broadcasts â€” without going through the dashboard UI.
 
 > **Status:** stable. Authentication, scopes, rate limiting, the
 > messages / contacts / conversations / broadcasts endpoints, and
@@ -14,31 +14,34 @@ Every request authenticates with an **API key**, sent as a bearer
 token:
 
 ```
-Authorization: Bearer wacrm_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+Authorization: Bearer crm_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
+
+Keys issued before the prefix change remain valid. New keys use the
+neutral `crm_live_` prefix.
 
 Keys are **account-scoped**: a key acts on exactly one account, the
 one it was created in. There is no cross-account access.
 
 ### Creating a key
 
-In the dashboard: **Settings → API keys → New API key**. Only
+In the dashboard: **Settings â†’ API keys â†’ New API key**. Only
 **admins and owners** can create keys.
 
 1. Give the key a name (after the integration that will use it).
-2. Grant the **scopes** it needs — nothing more (see below).
+2. Grant the **scopes** it needs â€” nothing more (see below).
 3. Copy the key. **The full key is shown exactly once.** wacrm
    stores only a SHA-256 hash, so it can never be shown again. If you
    lose it, revoke it and create a new one.
 
 ### Revoking a key
 
-**Settings → API keys → Revoke.** Revocation is effective on the
+**Settings â†’ API keys â†’ Revoke.** Revocation is effective on the
 key's next request. Revoked keys stay in the list as an audit trail.
 
 ## Scopes
 
-A key can do only what its scopes allow — independent of who created
+A key can do only what its scopes allow â€” independent of who created
 it. Grant the minimum.
 
 | Scope                | Allows                                   |
@@ -55,7 +58,7 @@ it. Grant the minimum.
 | `knowledge:read`     | Search the account AI knowledge base     |
 
 A key with **no scopes** still authenticates and can call
-`GET /api/v1/me` — useful for verifying a key works.
+`GET /api/v1/me` â€” useful for verifying a key works.
 
 ## Response envelope
 
@@ -86,13 +89,13 @@ may be reworded.
 Requests are limited **per key**: **120 requests per minute**. On a
 `429`, these headers tell you when to retry:
 
-- `Retry-After` — seconds until the window resets
+- `Retry-After` â€” seconds until the window resets
 - `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`
 
 > The limiter is in-memory and **per process**. A single-instance
 > deploy (the common case for a self-hosted fork) is fine as-is. If
 > you scale to multiple instances, swap the limiter for a shared
-> store (Redis/Upstash) — see the note at the top of
+> store (Redis/Upstash) â€” see the note at the top of
 > `src/lib/rate-limit.ts`. The limit is otherwise unenforced across
 > instances.
 
@@ -106,14 +109,14 @@ and to discover its scopes.
 
 ```bash
 curl https://your-crm.example.com/api/v1/me \
-  -H "Authorization: Bearer wacrm_live_xxx"
+  -H "Authorization: Bearer crm_live_xxx"
 ```
 
 ```json
 {
   "data": {
-    "account": { "id": "…", "name": "Acme Inc" },
-    "key": { "id": "…", "scopes": ["messages:send"] }
+    "account": { "id": "â€¦", "name": "Acme Inc" },
+    "key": { "id": "â€¦", "scopes": ["messages:send"] }
   }
 }
 ```
@@ -121,14 +124,14 @@ curl https://your-crm.example.com/api/v1/me \
 ### `POST /api/v1/messages`
 
 Send a WhatsApp message to a phone number. Scope: `messages:send`. You
-pass an **E.164 number**, not an internal id — the endpoint
+pass an **E.164 number**, not an internal id â€” the endpoint
 finds-or-creates the contact + conversation, then sends.
 
 ```bash
 curl -X POST https://your-crm.example.com/api/v1/messages \
-  -H "Authorization: Bearer wacrm_live_xxx" \
+  -H "Authorization: Bearer crm_live_xxx" \
   -H "Content-Type: application/json" \
-  -d '{ "to": "+14155550123", "type": "text", "text": "Hi 👋" }'
+  -d '{ "to": "+14155550123", "type": "text", "text": "Hi ðŸ‘‹" }'
 ```
 
 `type` is `text` (default), `template`, or a media kind (`image` /
@@ -154,17 +157,17 @@ Response (201):
 ```json
 {
   "data": {
-    "message_id": "…",
-    "whatsapp_message_id": "wamid.…",
-    "conversation_id": "…",
-    "contact_id": "…",
+    "message_id": "â€¦",
+    "whatsapp_message_id": "wamid.â€¦",
+    "conversation_id": "â€¦",
+    "contact_id": "â€¦",
     "contact_created": true
   }
 }
 ```
 
 Domain error codes beyond the table above: `whatsapp_not_configured`
-(400), `meta_error` (502 — the request reached Meta and it rejected the
+(400), `meta_error` (502 â€” the request reached Meta and it rejected the
 send), `template_malformed` (500).
 
 ### `GET /api/v1/contacts`
@@ -177,13 +180,13 @@ or phone) and `?tag=<tagId>`.
 {
   "data": [
     {
-      "id": "…", "phone": "+14155550123", "name": "Jane Doe",
+      "id": "â€¦", "phone": "+14155550123", "name": "Jane Doe",
       "email": null, "company": "Acme", "avatar_url": null,
-      "tags": [{ "id": "…", "name": "vip", "color": "#3b82f6" }],
-      "created_at": "…", "updated_at": "…"
+      "tags": [{ "id": "â€¦", "name": "vip", "color": "#3b82f6" }],
+      "created_at": "â€¦", "updated_at": "â€¦"
     }
   ],
-  "meta": { "next_cursor": "…" }
+  "meta": { "next_cursor": "â€¦" }
 }
 ```
 
@@ -227,11 +230,11 @@ first (`404` otherwise).
 Launch a template broadcast to a list of recipients. Scope:
 `broadcasts:send`. The broadcast + its recipient rows are persisted
 immediately and the sends fan out in the background, so the call
-returns fast — poll `GET /api/v1/broadcasts/{id}` for progress.
+returns fast â€” poll `GET /api/v1/broadcasts/{id}` for progress.
 
 ```bash
 curl -X POST https://your-crm.example.com/api/v1/broadcasts \
-  -H "Authorization: Bearer wacrm_live_xxx" \
+  -H "Authorization: Bearer crm_live_xxx" \
   -H "Content-Type: application/json" \
   -d '{
         "name": "July promo",
@@ -244,14 +247,14 @@ curl -X POST https://your-crm.example.com/api/v1/broadcasts \
       }'
 ```
 
-Recipients are capped at **1000 per request** — split larger sends.
+Recipients are capped at **1000 per request** â€” split larger sends.
 Invalid phone numbers are dropped and counted as `rejected`. Response
 (202):
 
 ```json
 {
   "data": {
-    "broadcast_id": "…",
+    "broadcast_id": "â€¦",
     "status": "sending",
     "total_recipients": 2,
     "accepted": 2,
@@ -263,7 +266,7 @@ Invalid phone numbers are dropped and counted as `rejected`. Response
 ### `GET /api/v1/broadcasts/{id}`
 
 Broadcast status + counts. Scope: `broadcasts:send`. `status` moves
-`sending` → `sent`; `delivered_count` / `read_count` keep climbing as
+`sending` â†’ `sent`; `delivered_count` / `read_count` keep climbing as
 Meta delivery webhooks arrive. `404` for another account's broadcast.
 
 ## Agenda
@@ -277,7 +280,7 @@ Scopes: `agenda:read` for the GET/POST availability calls and the list
 endpoints, `agenda:write` for appointments and messages.
 
 These endpoints (and `/api/v1/knowledge/search`) also accept Retell's
-custom-function envelope `{ "name": "…", "call": { … }, "args": { … } }`
+custom-function envelope `{ "name": "â€¦", "call": { â€¦ }, "args": { â€¦ } }`
 in addition to a flat JSON body. When the envelope is present, the
 caller's phone is read from `call.from_number` (falling back to
 `call.retell_llm_dynamic_variables.user_number`, `call.metadata.phone`
@@ -293,7 +296,7 @@ Body (all optional except a date window):
   "date": "2026-12-30",          // one business-local day, OR:
   "from": "2026-12-30",          // inclusive range, max 31 days
   "to": "2027-01-05",
-  "resource_id": "…",            // optional if the account has one doctor
+  "resource_id": "â€¦",            // optional if the account has one doctor
   "resource": "Consultorio",     // or pick by name
   "service": "Consulta",         // defaults to the first active service
   "preferred_time": "16:00",     // optional HH:MM, picks the closest slots
@@ -306,12 +309,12 @@ Response (200):
 ```jsonc
 {
   "data": {
-    "resource": { "id": "…", "name": "Consultorio", "timezone": "America/Mexico_City" },
+    "resource": { "id": "â€¦", "name": "Consultorio", "timezone": "America/Mexico_City" },
     "service": "Consulta",
     "duration_min": 30,
     "timezone": "America/Mexico_City",
     "dates": ["2026-12-30"],
-    "offer_id": "…",               // null when there are no free slots
+    "offer_id": "â€¦",               // null when there are no free slots
     "offer_expires_at": "2026-12-23T16:00:00.000Z",
     "total_free": 13,
     "limit": 8,
@@ -332,8 +335,8 @@ Scope `agenda:write`. Books a slot that belongs to a live `offer_id`:
 ```jsonc
 {
   "phone": "+525512345678",      // E.164; finds or creates the contact
-  "name": "Ana Pérez",
-  "offer_id": "…",
+  "name": "Ana PÃ©rez",
+  "offer_id": "â€¦",
   "starts_at": "2026-12-30T15:00:00.000Z",
   "notes": "Primera vez"
 }
@@ -356,9 +359,9 @@ Scope `agenda:read`. Query: `phone`, `contact_id`, `status`
 
 Scope `agenda:write`. Reschedules atomically: the old row becomes
 `cancelled` and a new row becomes `rescheduled`. Body:
-`{ "offer_id": "…", "starts_at": "…" }`. The new slot must be a live
+`{ "offer_id": "â€¦", "starts_at": "â€¦" }`. The new slot must be a live
 offer for the **same** resource and service/duration. If the new slot
-collides, nothing changes — the old appointment stays in force.
+collides, nothing changes â€” the old appointment stays in force.
 
 ### `POST /api/v1/agenda/appointments/{id}/cancel`
 
@@ -368,7 +371,7 @@ history and frees the slot. Cancelling twice returns `409 not_active`.
 ### `GET` / `POST /api/v1/agenda/messages`
 
 Recados (messages taken by the agent, usually outside office hours).
-POST body: `{ "phone": "…", "name": "…", "text": "…", "resource_id": "…" }`.
+POST body: `{ "phone": "â€¦", "name": "â€¦", "text": "â€¦", "resource_id": "â€¦" }`.
 GET accepts `?phone=` and `?limit=` (default 50, max 100). Scope
 `agenda:read` / `agenda:write`.
 
@@ -382,19 +385,19 @@ earliest first.
 ### `POST /api/v1/agenda/appointments/reschedule`
 
 Scope `agenda:write`. Body variant of the PATCH above for Retell:
-`{ "appointment_id": "…", "offer_id": "…", "starts_at": "…" }`.
+`{ "appointment_id": "â€¦", "offer_id": "â€¦", "starts_at": "â€¦" }`.
 
 ### `POST /api/v1/agenda/appointments/cancel`
 
 Scope `agenda:write`. Body variant of `/{id}/cancel` for Retell:
-`{ "appointment_id": "…" }`.
+`{ "appointment_id": "â€¦" }`.
 
 ### `GET /api/v1/agenda/resources`
 
 Scope `agenda:read`. Returns the active resources (doctors/consultorios)
 with their timezone and work hours, plus the active service catalog.
 The first call for an account lazily creates the default
-`Consultorio` (Mon–Fri 09:00–18:00, Sat 09:00–14:00, 30-minute slots,
+`Consultorio` (Monâ€“Fri 09:00â€“18:00, Sat 09:00â€“14:00, 30-minute slots,
 60-minute minimum notice) and the `Consulta` service (30 minutes).
 
 ## Knowledge base
@@ -404,15 +407,15 @@ The first call for an account lazily creates the default
 Scope `knowledge:read`. Searches the account's AI knowledge base
 (`ai_knowledge_documents` / `ai_knowledge_chunks`) for the Retell voice
 agent's `buscar_conocimiento` function. Body (flat or Retell envelope):
-`{ "query": "…", "limit": 5 }`; limit is clamped to 1–10. Uses semantic
+`{ "query": "â€¦", "limit": 5 }`; limit is clamped to 1â€“10. Uses semantic
 search when the account has an embeddings key and lexical full-text
 search otherwise. Response:
 
 ```json
 {
   "data": {
-    "query": "horario de atención",
-    "results": [{ "content": "Horario de atención: lunes a viernes…" }],
+    "query": "horario de atenciÃ³n",
+    "results": [{ "content": "Horario de atenciÃ³n: lunes a viernesâ€¦" }],
     "count": 1,
     "semantic": false
   }
@@ -427,14 +430,14 @@ Every list endpoint pages the same way. Request a page size with
 
 ```
 GET /api/v1/contacts?limit=50
-→ { "data": [ … ], "meta": { "next_cursor": "eyJ…" } }
+â†’ { "data": [ â€¦ ], "meta": { "next_cursor": "eyJâ€¦" } }
 
-GET /api/v1/contacts?limit=50&cursor=eyJ…
-→ { "data": [ … ], "meta": { "next_cursor": null } }   // last page
+GET /api/v1/contacts?limit=50&cursor=eyJâ€¦
+â†’ { "data": [ â€¦ ], "meta": { "next_cursor": null } }   // last page
 ```
 
 Cursors are keyset-based (stable under concurrent inserts). Pass the
-cursor back verbatim — don't parse it. `next_cursor: null` means the
+cursor back verbatim â€” don't parse it. `next_cursor: null` means the
 last page.
 
 ## Webhooks
@@ -455,18 +458,18 @@ things happen in your account. **Migration required:** apply
 
 All under scope `webhooks:manage`.
 
-- `POST /api/v1/webhooks` — register `{ "url": "https://…", "events": ["message.received"] }`. `url` must be `https://`. **The response includes `secret` exactly once** — store it to verify signatures; wacrm keeps only an encrypted copy.
-- `GET /api/v1/webhooks` — list your endpoints (never returns the secret).
-- `GET /api/v1/webhooks/{id}` — read one.
-- `PATCH /api/v1/webhooks/{id}` — update `url`, `events`, or `is_active` (re-enabling clears the failure counter).
-- `DELETE /api/v1/webhooks/{id}` — remove one.
+- `POST /api/v1/webhooks` â€” register `{ "url": "https://â€¦", "events": ["message.received"] }`. `url` must be `https://`. **The response includes `secret` exactly once** â€” store it to verify signatures; wacrm keeps only an encrypted copy.
+- `GET /api/v1/webhooks` â€” list your endpoints (never returns the secret).
+- `GET /api/v1/webhooks/{id}` â€” read one.
+- `PATCH /api/v1/webhooks/{id}` â€” update `url`, `events`, or `is_active` (re-enabling clears the failure counter).
+- `DELETE /api/v1/webhooks/{id}` â€” remove one.
 
 ```bash
 curl -X POST https://your-crm.example.com/api/v1/webhooks \
-  -H "Authorization: Bearer wacrm_live_xxx" \
+  -H "Authorization: Bearer crm_live_xxx" \
   -H "Content-Type: application/json" \
-  -d '{ "url": "https://example.com/hooks/wacrm", "events": ["message.received"] }'
-# → 201 { "data": { "id": "…", "url": "…", "events": [...], "secret": "whsec_…" } }
+  -d '{ "url": "https://example.com/hooks/events", "events": ["message.received"] }'
+# â†’ 201 { "data": { "id": "â€¦", "url": "â€¦", "events": [...], "secret": "whsec_â€¦" } }
 ```
 
 ### Delivery payload
@@ -476,10 +479,10 @@ delivery uuid you can dedupe on, and `data` varies by `event`:
 
 ```json
 {
-  "id": "8f3c…",
+  "id": "8f3câ€¦",
   "event": "message.received",
   "occurred_at": "2026-07-01T12:00:00.000Z",
-  "account_id": "…",
+  "account_id": "â€¦",
   "data": { /* per-event, see below */ }
 }
 ```
@@ -488,18 +491,18 @@ delivery uuid you can dedupe on, and `data` varies by `event`:
 
 ```jsonc
 // message.received
-{ "conversation_id": "…", "contact_id": "…", "whatsapp_message_id": "wamid.…", "content_type": "text", "text": "Hi 👋" }
+{ "conversation_id": "â€¦", "contact_id": "â€¦", "whatsapp_message_id": "wamid.â€¦", "content_type": "text", "text": "Hi ðŸ‘‹" }
 // conversation.created
-{ "conversation_id": "…", "contact_id": "…" }
+{ "conversation_id": "â€¦", "contact_id": "â€¦" }
 // message.status_updated
-{ "whatsapp_message_id": "wamid.…", "conversation_id": "…", "status": "delivered" }
+{ "whatsapp_message_id": "wamid.â€¦", "conversation_id": "â€¦", "status": "delivered" }
 ```
 
-Headers: `X-Wacrm-Event`, `X-Wacrm-Webhook-Id`, and `X-Wacrm-Signature`.
+Headers: `X-Crm-Event`, `X-Crm-Webhook-Id`, and `X-Crm-Signature`.
 
 ### Verifying the signature
 
-`X-Wacrm-Signature: t=<unix_seconds>,v1=<hex>` where `v1 =
+`X-Crm-Signature: t=<unix_seconds>,v1=<hex>` where `v1 =
 HMAC-SHA256(secret, "${t}.${rawBody}")`. Recompute it over the **raw
 request body** and compare in constant time; reject if `t` is more than
 a few minutes old (replay protection).
@@ -516,24 +519,25 @@ const ok = crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1));
 Delivery is **best-effort**: a single attempt per event with a short
 timeout, and **redirects are not followed**. `message.status_updated`
 covers messages wacrm stores (inbox + API sends), not broadcast-only
-sends, and — because providers re-send and re-order status callbacks —
+sends, and â€” because providers re-send and re-order status callbacks â€”
 the same status may arrive more than once or out of order; **dedupe on
 `id` and don't assume ordering**. Each consecutive failure increments
 `failure_count`; after enough consecutive failures the endpoint is
-auto-disabled (`is_active: false`) — re-enable it with `PATCH` (which
+auto-disabled (`is_active: false`) â€” re-enable it with `PATCH` (which
 resets the counter). Durable retry-with-backoff (a delivery queue) is a
 future enhancement; today, treat missed deliveries as possible and
 reconcile with the read endpoints when it matters.
 
 **Target restrictions (SSRF).** The `url` must be `https://` and must
-resolve to a public address — requests to `localhost`, private/RFC1918
+resolve to a public address â€” requests to `localhost`, private/RFC1918
 ranges, link-local (incl. cloud metadata `169.254.169.254`), and similar
 internal targets are refused at delivery time.
 
 ## Roadmap
 
 The public API now covers messaging, contacts, conversations,
-broadcasts, and outbound webhooks — the full scope of
+broadcasts, and outbound webhooks â€” the full scope of
 [#245](https://github.com/ArnasDon/wacrm/issues/245). Future ideas
 (deals/pipelines, templates, flows, a delivery queue for webhooks) are
 not yet scheduled.
+
