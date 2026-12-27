@@ -27,4 +27,4 @@ El chip de rol se mantiene en la parte inferior del sidebar. El texto genérico 
 
 Prueba real en producción con Playwright: subir un logo temporal, cambiar el nombre a `Clínica Prueba`, comprobar el sidebar, quitar el logo, comprobar el monograma y restaurar el fallback `737 Agency`. Al terminar, la cuenta quedó con su nombre original (`Miguel Medina`) y `logo_url=null`; los dos objetos temporales del bucket se eliminaron.
 
-El título de la pestaña del navegador y el favicon siguen siendo los genéricos de `wacrm`; si se quiere, se puede hacer que sigan dinámicamente la marca de la cuenta.
+El título del navegador ya es `737 Agency · CRM`, pero todavía no sigue el nombre/logo de la cuenta; el favicon sigue estático. Queda pendiente hacerlos dinámicos por cuenta.

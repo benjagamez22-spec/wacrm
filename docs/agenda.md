@@ -10,17 +10,25 @@
 
 La restricción `ex_appointments_no_overlap` (índice de exclusión con `btree_gist`) impide que dos citas activas del mismo recurso se solapen, incluso ante carreras.
 
+## Configuración (Configuración → Agenda)
+
+- **Consultorios y doctores:** nombre, zona horaria, activo, intervalo de citas, aviso mínimo y horarios por día (varios tramos por día). Los formularios se abren desde cada recurso.
+- **Servicios:** nombre, duración (5–480 min) y activo; se pueden añadir, editar y eliminar.
+- **Bloqueos:** alta y borrado de bloqueos manuales para un recurso. Los bloqueos importados de Google Calendar se muestran con insignia y no se borran desde aquí.
+- Las escrituras usan el cliente de Supabase del navegador y las policies RLS de la cuenta (recursos/servicios: admin; bloqueos: agent). Los formularios se deshabilitan si el usuario no tiene permiso de administración (`canEditSettings`); en Ajustes la edición queda, en la práctica, para owner/admin.
+- Si un recurso tiene citas asociadas, la base rechaza su borrado; el formulario muestra el error.
+
 ## Alta manual
 
 - Entrada: **Agenda → Nueva cita**, visible para agentes o roles superiores (`useCan("send-messages")`).
-- Selecciona un contacto existente, consultorio/doctor, servicio, fecha, hora y notas opcionales.
+- Al abrir, llama a `POST /api/agenda/bootstrap`: garantiza que la cuenta tenga al menos `Consultorio` y `Consulta` (siembra con service-role, siempre acotada al `account_id` de la sesión) y devuelve los recursos/servicios activos.
+- Selecciona un contacto existente, consultorio/doctor, servicio, fecha, hora disponible y notas opcionales.
 - La fecha y hora se interpretan en la zona horaria del recurso seleccionado.
-- `POST /api/agenda/appointments` (autenticado, `requireRole("agent")`) valida y crea la cita; devuelve `{ appointment }`.
-- `bookManualAppointment` usa una rejilla de **5 minutos** y **no aplica el aviso mínimo**. El agente de voz conserva la rejilla y el aviso configurados en el recurso.
-- En ambos casos se respetan horario laboral, bloqueos y citas activas; la inserción guarda `created_by = 'operator'`.
-- La cita se sincroniza con Google Calendar al crearse; al cancelarse se borra el evento.
+- `POST /api/agenda/availability` (`requireRole("agent")`) calcula los horarios reales del día con rejilla de **5 minutos** y sin aviso mínimo, respetando horario laboral, bloqueos y citas activas. Para reagendar acepta `appointmentId` y reutiliza recurso, servicio y duración.
+- `POST /api/agenda/appointments` valida y crea la cita; guarda `created_by = 'operator'` y sincroniza con Google Calendar.
+- El agente de voz mantiene su rejilla (`slot_step_min`) y aviso mínimo (`min_notice_min`).
 
-Cuerpo de la petición:
+Cuerpo de creación:
 
 ```json
 {
@@ -32,16 +40,35 @@ Cuerpo de la petición:
 }
 ```
 
+Cuerpo de disponibilidad:
+
+```json
+{
+  "resourceId": "uuid",
+  "serviceId": "uuid",
+  "date": "2027-01-15"
+}
+```
+
+Para reagendado, `POST /api/agenda/availability` recibe `{ "appointmentId": "uuid", "date": "2027-01-15" }`.
+
+## Reagendado manual
+
+- Botón **Reagendar** en cada cita de la Agenda.
+- El diálogo pide una nueva fecha y un horario disponible real.
+- `PATCH /api/agenda/appointments/{id}` ejecuta `rescheduleManualAppointment`: valida el nuevo hueco (excluyendo la cita actual), cancela la vieja y crea la nueva `rescheduled` en una transacción con la RPC `agenda_reschedule_appointment`.
+- Conserva contacto, recurso, servicio, duración y notas; `created_by = 'operator'`; sincroniza ambos registros con Google Calendar.
+
 ## Verificación
 
 - `npm run typecheck`: limpio.
 - Suite completa: 730/735; las 5 fallas son preexistentes (`date-utils` y `whatsapp/send`).
-- E2E real en producción con Playwright: contacto de prueba, `2027-01-15 16:00` en `America/Mexico_City`; respuesta 201 con `created_by: operator`; cita visible en la Agenda. Al terminar se canceló por API v1 (200), Google devolvió `google_event_id: null` y la fila de prueba se borró. No quedaron citas ni eventos de prueba.
-- Capturas: `ui-check/manual-appointment-dialog.png` y `ui-check/manual-appointment-created.png`.
+- Ajustes → Agenda (E2E real): alta y borrado de un servicio, un bloqueo y un consultorio temporal; cleanup 0. Captura: `ui-check/agenda-settings.png`.
+- Alta manual (E2E real): contacto de prueba, `2027-01-15 16:00` en `America/Mexico_City`; respuesta 201 con `created_by: operator`; cita visible. El mismo flujo reagendó a las 16:30 (PATCH 200); se limpiaron las dos filas y se eliminó el evento de Google. No quedaron citas, bloqueos, servicios ni consultorios de prueba.
+- Capturas: `ui-check/manual-appointment-dialog.png`, `ui-check/manual-appointment-created.png` y `ui-check/manual-appointment-rescheduled.png`.
 
 ## Pendientes
 
-- UI/API para configurar recursos, servicios y bloqueos (hoy defaults + SQL).
-- Reagendar desde el panel; la API v1 ya tiene reagendado.
-- Mostrar disponibilidad real en el formulario para evitar intentos con horario ocupado.
-- Sembrar defaults al abrir el formulario en cuentas nuevas sin recursos/servicios (hoy requiere que existan).
+- Cancelar una cita desde el panel (la API v1 y `cancelAppointment` ya lo permiten).
+- Un calendario de Google por recurso (hoy la conexión es por cuenta).
+- Convertir eventos externos de Google en citas requiere definir reglas de contacto/nombre/teléfono.
