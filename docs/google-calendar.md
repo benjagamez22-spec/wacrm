@@ -14,6 +14,8 @@ Integración por cuenta entre la agenda de wacrm y Google Calendar.
   quitan disponibilidad.
 - **No** se crean citas de paciente a partir de eventos externos de
   Google. Un evento externo es un bloqueo, no una cita.
+- La descripción de los eventos generados usa texto neutral (`Cita confirmada.`,
+  notas y aviso de actualización) y no debe mencionar herramientas internas.
 
 ## Requisitos
 

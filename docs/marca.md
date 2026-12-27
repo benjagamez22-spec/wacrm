@@ -28,3 +28,12 @@ El chip de rol se mantiene en la parte inferior del sidebar. El texto genérico 
 Prueba real en producción con Playwright: subir un logo temporal, cambiar el nombre a `Clínica Prueba`, comprobar el sidebar, quitar el logo, comprobar el monograma y restaurar el fallback `737 Agency`. Al terminar, la cuenta quedó con su nombre original (`Miguel Medina`) y `logo_url=null`; los dos objetos temporales del bucket se eliminaron.
 
 El título del navegador ya es `737 Agency · CRM`, pero todavía no sigue el nombre/logo de la cuenta; el favicon sigue estático. Queda pendiente hacerlos dinámicos por cuenta.
+
+## Regla de marca blanca
+
+- Ningún contenido generado para clientes o pacientes (eventos de Google Calendar, invitaciones, mensajes y textos de pantalla) debe mencionar **wacrm**, **Retell**, **Zernio** ni **Supabase**.
+- La descripción de los eventos de Google usa texto neutral: `Cita confirmada.` y, si hay notas, `Notas: …`. No menciona plataformas internas.
+- La pantalla `Agente de voz` no muestra el proveedor ni el ID de voz del proveedor; el ID se conserva internamente para guardar el agente.
+- Las integraciones que el cliente configura (Google Calendar, WhatsApp y proveedores de IA con clave propia) pueden nombrarse solo donde son necesarias para configurarlas; no son la marca del producto.
+- Quedan pendientes de compatibilidad el prefijo visible de API keys `wacrm_live_` y los encabezados `X-Wacrm-*` de webhooks; cambiarlos requiere aceptar las claves/headers anteriores.
+- Pruebas de regresión: `src/lib/agenda/google-sync.test.ts` y `src/i18n/messages.test.ts`.
