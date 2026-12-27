@@ -43,3 +43,26 @@ describe('message catalogue parity', () => {
     expect(orphaned, `${locale}.json has keys absent from en.json`).toEqual([]);
   });
 });
+
+describe('customer-facing message hygiene', () => {
+  it.each([SOURCE_LOCALE, ...TRANSLATED_LOCALES])(
+    '%s.json does not expose internal tool names',
+    (locale) => {
+      const raw = JSON.parse(
+        readFileSync(join(MESSAGES_DIR, `${locale}.json`), 'utf8'),
+      ) as unknown;
+      const offenders: string[] = [];
+      const walk = (node: unknown, path: string) => {
+        if (node && typeof node === 'object' && !Array.isArray(node)) {
+          for (const [k, v] of Object.entries(node)) walk(v, path ? `${path}.${k}` : k);
+          return;
+        }
+        if (typeof node === 'string' && /wacrm|retell|zernio|supabase/i.test(node)) {
+          offenders.push(`${path}: ${node}`);
+        }
+      };
+      walk(raw, '');
+      expect(offenders).toEqual([]);
+    },
+  );
+});

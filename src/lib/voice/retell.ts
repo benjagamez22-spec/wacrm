@@ -61,7 +61,7 @@ async function retellRequest<T>(
     });
   } catch (error) {
     throw new RetellError(
-      `No se pudo contactar con Retell: ${error instanceof Error ? error.message : String(error)}`,
+      `No se pudo contactar con el servicio de voz: ${error instanceof Error ? error.message : String(error)}`,
       0
     );
   }
@@ -76,7 +76,7 @@ async function retellRequest<T>(
   }
   if (!res.ok) {
     throw new RetellError(
-      errorMessage(parsed, `Retell respondió ${res.status}`),
+      errorMessage(parsed, `El servicio de voz respondió ${res.status}`),
       res.status,
       parsed
     );

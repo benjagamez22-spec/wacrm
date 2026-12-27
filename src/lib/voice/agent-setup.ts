@@ -107,7 +107,7 @@ function publicBaseUrl(): string {
   if (!/^https:\/\//i.test(base)) {
     throw new VoiceError(
       'public_url_required',
-      'Necesito una URL pública https de wacrm (NEXT_PUBLIC_SITE_URL) para que Retell pueda llamar a las herramientas.',
+      'Necesito una URL pública https de la aplicación (NEXT_PUBLIC_SITE_URL) para que el servicio de voz pueda llamar a las herramientas.',
       400
     );
   }
@@ -132,7 +132,7 @@ function retellError(error: RetellError): VoiceError {
         : 400;
   const message =
     error.status === 401
-      ? 'Retell no acepta la API key (401). Créala de nuevo en Retell → Settings → API Keys.'
+      ? 'El servicio de voz no acepta la API key (401). Créala de nuevo desde el panel del servicio de voz.'
       : error.message;
   return new VoiceError('retell_error', message, status);
 }
@@ -203,7 +203,7 @@ async function ensureToolsApiKey(
     .insert({
       account_id: accountId,
       created_by: userId,
-      name: 'Agente de voz Retell',
+      name: 'Agente de voz',
       key_prefix: generated.prefix,
       key_hash: generated.hash,
       scopes: VOICE_TOOL_SCOPES,
@@ -273,7 +273,7 @@ export async function provisionVoiceAgent(
 
   const apiKey = clean(input.apiKey) || (existing ? safeDecrypt(existing.api_key_encrypted) : null);
   if (!apiKey) {
-    throw new VoiceError('api_key_required', 'Falta la API key de Retell.', 400);
+    throw new VoiceError('api_key_required', 'Falta la API key del servicio de voz.', 400);
   }
 
   const agentName = clean(input.agentName) || existing?.agent_name || 'Sofía';
@@ -369,7 +369,7 @@ export async function provisionVoiceAgent(
         if (baseVersion === null) {
           throw new VoiceError(
             'agent_not_published',
-            'El agente de Retell no tiene una versión publicada; publícalo o elimínalo antes de reintentar.',
+            'El agente de voz no tiene una versión publicada; publícalo o elimínalo antes de reintentar.',
             409
           );
         }
@@ -425,7 +425,7 @@ export async function provisionVoiceAgent(
     .from('voice_agents')
     .upsert(row, { onConflict: 'account_id' });
   if (upsertError) {
-    throw new VoiceError('db_error', 'Retell creó el agente pero no se pudo guardar la configuración.', 500);
+    throw new VoiceError('db_error', 'El servicio de voz creó el agente pero no se pudo guardar la configuración.', 500);
   }
 
   return {

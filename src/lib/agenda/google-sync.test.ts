@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  appointmentEventDescription,
   freshGoogleEventIdForAppointment,
   googleEventIdForAppointment,
 } from './google-sync';
+
+describe('appointmentEventDescription', () => {
+  it('never exposes internal tools or platforms', () => {
+    const text = appointmentEventDescription('Paciente con gripa, tos y congestión nasal.');
+    expect(text).toContain('Cita confirmada.');
+    expect(text).toContain('Notas: Paciente con gripa, tos y congestión nasal.');
+    expect(text).not.toMatch(/wacrm|retell|zernio|supabase/i);
+    expect(text).not.toMatch(/sincronizada con/i);
+  });
+
+  it('omits the notes block when there are no notes', () => {
+    const text = appointmentEventDescription(null);
+    expect(text).toContain('Cita confirmada.');
+    expect(text).not.toContain('Notas:');
+    expect(text).not.toContain('undefined');
+  });
+});
 
 describe('googleEventIdForAppointment', () => {
   it('derives a stable, lowercase, 32-char Google event id from a UUID', () => {

@@ -184,6 +184,17 @@ function eventInterval(
   return null;
 }
 
+export function appointmentEventDescription(notes?: string | null): string {
+  const clean = notes?.trim();
+  return [
+    'Cita confirmada.',
+    clean ? `Notas: ${clean}` : null,
+    'Los cambios de horario o cancelación se actualizan automáticamente.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
 function buildEventBody(
   row: AppointmentSyncRow,
   contact: ContactRow | null,
@@ -191,16 +202,9 @@ function buildEventBody(
 ): GoogleEventInput {
   const contactLabel =
     contact?.name?.trim() || contact?.phone?.trim() || 'Paciente';
-  const notes = row.notes?.trim();
   return {
     summary: `${row.service} · ${contactLabel}`,
-    description: [
-      'Cita sincronizada con wacrm.',
-      notes ? `Notas: ${notes}` : null,
-      'Los cambios de horario o cancelación se sincronizan automáticamente.',
-    ]
-      .filter(Boolean)
-      .join('\n\n'),
+    description: appointmentEventDescription(row.notes),
     start: { dateTime: new Date(row.starts_at).toISOString(), timeZone: timezone },
     end: { dateTime: new Date(row.ends_at).toISOString(), timeZone: timezone },
   };

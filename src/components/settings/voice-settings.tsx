@@ -250,10 +250,6 @@ export function VoiceSettings() {
                   <span className="font-medium text-foreground">{t('phoneNumber')}</span>{' '}
                   {status.phone_number || t('phoneNotAssigned')}
                 </div>
-                <div>
-                  <span className="font-medium text-foreground">{t('provider')}</span>{' '}
-                  {status.provider || 'retell'}
-                </div>
               </CardContent>
             </Card>
           ) : (
@@ -304,18 +300,6 @@ export function VoiceSettings() {
                     onChange={(e) => setField('clinicName', e.target.value)}
                     placeholder="Consultorio Pediátrico Demo"
                   />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="voice-id">{t('voiceIdLabel')}</Label>
-                  <Input
-                    id="voice-id"
-                    value={form.voiceId}
-                    onChange={(e) => setField('voiceId', e.target.value)}
-                    placeholder="retell-Andrea"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {t('voiceIdHint')}
-                  </p>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="voice-language">{t('languageLabel')}</Label>
