@@ -648,7 +648,8 @@ async function assertSlotFree(
   durationMin: number,
   startsAt: string,
   now: Date,
-  excludeAppointmentId?: string
+  excludeAppointmentId?: string,
+  overrides?: { slotStepMin?: number; minNoticeMin?: number }
 ): Promise<void> {
   const startMs = Date.parse(startsAt);
   if (!Number.isFinite(startMs)) throw badRequest('starts_at no es una fecha válida.');
@@ -674,8 +675,8 @@ async function assertSlotFree(
     durationMin,
     busy,
     now,
-    minNoticeMin: resource.min_notice_min,
-    slotStepMin: resource.slot_step_min,
+    minNoticeMin: overrides?.minNoticeMin ?? resource.min_notice_min,
+    slotStepMin: overrides?.slotStepMin ?? resource.slot_step_min,
   });
   if (!free.some((s) => Date.parse(s.startsAt) === startMs)) {
     throw new AgendaError('slot_unavailable', 'Ese horario ya no está disponible.', 409);
@@ -741,6 +742,98 @@ export async function bookFromOffer(
     throw internal('no se pudo guardar la cita', error);
   }
   const contact = await getContactSummary(db, contactId);
+  const appointment = data as AppointmentRow;
+  try {
+    await syncAppointmentToGoogle(accountId, appointment.id);
+  } catch {
+    // Google is a mirror: an appointment must still succeed if the sync fails.
+  }
+  return serializeAppointment(
+    appointment,
+    { id: resource.id, name: resource.name, timezone: resource.timezone },
+    contact
+  );
+}
+
+export interface ManualBookInput {
+  contactId: string;
+  resourceId: string;
+  serviceId: string;
+  startsAt: string;
+  notes?: string | null;
+  now?: Date;
+}
+
+/**
+ * Creates an appointment from the dashboard for an existing contact.
+ * Staff get a 5-minute manual grid and no minimum-notice delay; work
+ * hours, blocks and overlapping active appointments still apply.
+ */
+export async function bookManualAppointment(
+  db: SupabaseClient,
+  accountId: string,
+  input: ManualBookInput
+): Promise<AppointmentView> {
+  const now = input.now ?? new Date();
+  if (!isUuid(input.contactId)) throw badRequest('contact_id no es un UUID válido.');
+  if (!isUuid(input.resourceId)) throw badRequest('resource_id no es un UUID válido.');
+  if (!isUuid(input.serviceId)) throw badRequest('service_id no es un UUID válido.');
+
+  const contact = await getContactSummary(db, input.contactId);
+  if (!contact) {
+    throw new AgendaError('not_found', 'No encuentro ese contacto.', 404);
+  }
+  const resource = await getResourceRow(db, accountId, input.resourceId);
+  if (!resource || !resource.is_active) {
+    throw new AgendaError('resource_unavailable', 'Ese consultorio ya no está activo.', 409);
+  }
+
+  const { data: serviceData, error: serviceError } = await db
+    .from('agenda_services')
+    .select('*')
+    .eq('account_id', accountId)
+    .eq('id', input.serviceId)
+    .maybeSingle();
+  if (serviceError) throw internal('no se pudo leer el servicio', serviceError);
+  const service = serviceData as AgendaServiceRow | null;
+  if (!service || !service.is_active) {
+    throw new AgendaError('service_unavailable', 'Ese servicio ya no está activo.', 409);
+  }
+
+  const startMs = Date.parse(input.startsAt);
+  if (!Number.isFinite(startMs)) throw badRequest('starts_at no es una fecha válida.');
+  const startsAt = new Date(startMs).toISOString();
+  await assertSlotFree(db, accountId, resource, service.duration_min, startsAt, now, undefined, {
+    slotStepMin: 5,
+    minNoticeMin: 0,
+  });
+
+  const endsAt = new Date(startMs + service.duration_min * 60_000).toISOString();
+  const notes = (input.notes ?? '').trim().slice(0, MAX_NOTES) || null;
+
+  const { data, error } = await db
+    .from('appointments')
+    .insert({
+      account_id: accountId,
+      resource_id: resource.id,
+      contact_id: input.contactId,
+      service: service.name,
+      starts_at: startsAt,
+      ends_at: endsAt,
+      status: 'scheduled',
+      notes,
+      created_by: 'operator',
+    })
+    .select('*')
+    .single();
+
+  if (error || !data) {
+    if (isOverlapError(error)) {
+      throw new AgendaError('slot_taken', 'Ese horario se acaba de ocupar.', 409);
+    }
+    throw internal('no se pudo guardar la cita', error);
+  }
+
   const appointment = data as AppointmentRow;
   try {
     await syncAppointmentToGoogle(accountId, appointment.id);

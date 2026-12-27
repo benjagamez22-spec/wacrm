@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
+import { useCan } from "@/hooks/use-can";
+import { CreateAppointmentDialog } from "@/components/agenda/create-appointment-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,6 +13,7 @@ import {
   CalendarDays,
   Clock,
   Loader2,
+  Plus,
   RefreshCw,
 } from "lucide-react";
 import {
@@ -89,6 +92,8 @@ export default function AgendaPage() {
   const supabase = useMemo(() => createClient(), []);
   const t = useTranslations("Agenda");
   const locale = useLocale();
+  const canCreate = useCan("send-messages");
+  const [createOpen, setCreateOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
@@ -430,21 +435,29 @@ export default function AgendaPage() {
             {t("pageDescription")}
           </p>
         </div>
-        <Button
-          variant="outline"
-          onClick={() => {
-            void load();
-            void loadGoogleStatus();
-          }}
-          disabled={loading}
-        >
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <RefreshCw className="h-4 w-4" />
-          )}
-          {t("refresh")}
-        </Button>
+        <div className="flex items-center gap-2">
+          {canCreate ? (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" />
+              {t("newAppointment")}
+            </Button>
+          ) : null}
+          <Button
+            variant="outline"
+            onClick={() => {
+              void load();
+              void loadGoogleStatus();
+            }}
+            disabled={loading}
+          >
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw className="h-4 w-4" />
+            )}
+            {t("refresh")}
+          </Button>
+        </div>
       </div>
 
       {error && (
@@ -734,6 +747,16 @@ export default function AgendaPage() {
           ))}
         </div>
       )}
+
+      {canCreate ? (
+        <CreateAppointmentDialog
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          onCreated={() => {
+            void load();
+          }}
+        />
+      ) : null}
     </div>
   );
 }
