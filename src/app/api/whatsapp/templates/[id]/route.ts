@@ -11,6 +11,7 @@ import {
 } from '@/lib/whatsapp/template-validators'
 import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components'
 import { ensureImageHeaderHandle } from '@/lib/whatsapp/template-header-handle'
+import { sanitizeCustomerText } from '@/lib/brand/sanitize'
 
 /**
  * Per-template lifecycle endpoint.
@@ -122,7 +123,7 @@ export async function PATCH(
       return NextResponse.json(
         {
           error:
-            'AUTHENTICATION templates are not editable here — manage them in WhatsApp WhatsApp Manager.',
+            'AUTHENTICATION templates are not editable here — manage them in WhatsApp Manager.',
         },
         { status: 400 },
       )
@@ -132,7 +133,7 @@ export async function PATCH(
       validateTemplatePayload(payload)
     } catch (e) {
       return NextResponse.json(
-        { error: e instanceof Error ? e.message : 'Validation failed.' },
+        { error: e instanceof Error ? sanitizeCustomerText(e.message) : 'Validation failed.' },
         { status: 400 },
       )
     }
@@ -157,7 +158,7 @@ export async function PATCH(
         await ensureImageHeaderHandle(payload, accessToken)
       } catch (e) {
         return NextResponse.json(
-          { error: e instanceof Error ? e.message : 'Header image upload failed.' },
+          { error: e instanceof Error ? sanitizeCustomerText(e.message) : 'Header image upload failed.' },
           { status: 400 },
         )
       }
@@ -170,7 +171,7 @@ export async function PATCH(
           components: metaPayload.components,
         })
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'WhatsApp edit failed.'
+        const message = e instanceof Error ? sanitizeCustomerText(e.message) : 'WhatsApp edit failed.'
         await supabase
           .from('message_templates')
           .update({
@@ -223,7 +224,7 @@ export async function PATCH(
     return NextResponse.json(
       {
         error:
-          error instanceof Error ? error.message : 'Failed to edit template.',
+          error instanceof Error ? sanitizeCustomerText(error.message) : 'Failed to edit template.',
       },
       { status: 500 },
     )
@@ -298,7 +299,7 @@ export async function DELETE(
           metaTemplateId: existing.meta_template_id,
         })
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'WhatsApp delete failed.'
+        const message = e instanceof Error ? sanitizeCustomerText(e.message) : 'WhatsApp delete failed.'
         return NextResponse.json({ error: message }, { status: 502 })
       }
     }
@@ -322,7 +323,7 @@ export async function DELETE(
     return NextResponse.json(
       {
         error:
-          error instanceof Error ? error.message : 'Failed to delete template.',
+          error instanceof Error ? sanitizeCustomerText(error.message) : 'Failed to delete template.',
       },
       { status: 500 },
     )

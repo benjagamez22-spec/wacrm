@@ -15,6 +15,7 @@ import {
 import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components'
 import { ensureImageHeaderHandle } from '@/lib/whatsapp/template-header-handle'
 import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
+import { sanitizeCustomerText } from '@/lib/brand/sanitize'
 
 /**
  * Shared upsert payload builder — both the Meta-failure path and the
@@ -112,7 +113,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            'AUTHENTICATION templates are not yet supported here — create them in WhatsApp WhatsApp Manager and use "Sync from WhatsApp".',
+            'AUTHENTICATION templates are not yet supported here — create them in WhatsApp Manager and use "Sync from WhatsApp".',
         },
         { status: 400 },
       )
@@ -187,7 +188,9 @@ export async function POST(request: Request) {
         metaTemplateId = meta.id
         metaStatus = meta.status
       } catch (e) {
-        const message = e instanceof Error ? e.message : 'WhatsApp submit failed.'
+        const message = sanitizeCustomerText(
+          e instanceof Error ? e.message : 'WhatsApp submit failed.',
+        )
         // Persist the failure so the user can retry; row stays DRAFT
         // until they fix and re-submit.
         await upsertTemplateRow(
@@ -252,7 +255,9 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          error instanceof Error ? error.message : 'Failed to submit template.',
+          error instanceof Error
+            ? sanitizeCustomerText(error.message)
+            : 'Failed to submit template.',
       },
       { status: 500 },
     )

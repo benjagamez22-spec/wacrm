@@ -7,6 +7,7 @@
 // ============================================================
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { sanitizeCustomerText } from '@/lib/brand/sanitize';
 
 const DEFAULT_BASE_URL = 'https://api.retellai.com';
 
@@ -29,7 +30,7 @@ function errorMessage(body: unknown, fallback: string): string {
   if (body && typeof body === 'object') {
     const record = body as Record<string, unknown>;
     const candidate = record.message ?? record.error;
-    if (typeof candidate === 'string' && candidate.trim()) return candidate;
+    if (typeof candidate === 'string' && candidate.trim()) return sanitizeCustomerText(candidate);
   }
   if (typeof body === 'string' && body.trim()) return body.slice(0, 300);
   return fallback;
@@ -61,7 +62,7 @@ async function retellRequest<T>(
     });
   } catch (error) {
     throw new RetellError(
-      `No se pudo contactar con el servicio de voz: ${error instanceof Error ? error.message : String(error)}`,
+      `No se pudo contactar con el servicio de voz: ${sanitizeCustomerText(error instanceof Error ? error.message : String(error))}`,
       0
     );
   }

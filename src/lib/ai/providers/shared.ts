@@ -1,4 +1,5 @@
 import { AiError, type AiUsage, type ChatMessage } from '../types'
+import { sanitizeCustomerText } from '@/lib/brand/sanitize'
 
 // ============================================================
 // Bits shared by the OpenAI + Anthropic adapters.
@@ -44,7 +45,7 @@ export function toNetworkError(err: unknown): AiError {
       status: 504,
     })
   }
-  const msg = err instanceof Error ? err.message : String(err)
+  const msg = sanitizeCustomerText(err instanceof Error ? err.message : String(err))
   return new AiError(`Could not reach the AI provider: ${msg}`, {
     code: 'network_error',
     status: 502,
@@ -82,7 +83,7 @@ export async function providerHttpError(
         ? `${provider} rate limit reached`
         : `${provider} API error (${status})`
 
-  return new AiError(detail ? `${base}: ${detail}` : base, {
+  return new AiError(detail ? `${base}: ${sanitizeCustomerText(detail)}` : base, {
     code,
     // Surface an auth failure as 401 so the settings "Test key" button
     // can show "invalid key"; everything else is an upstream 502.

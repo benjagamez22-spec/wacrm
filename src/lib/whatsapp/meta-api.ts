@@ -9,6 +9,8 @@
  * instead of a runtime rejection from Meta.
  */
 
+import { sanitizeCustomerText } from '@/lib/brand/sanitize'
+
 const META_API_VERSION = 'v21.0'
 const META_API_BASE = `https://graph.facebook.com/${META_API_VERSION}`
 
@@ -35,7 +37,7 @@ async function throwMetaError(response: Response, fallback: string): Promise<nev
   } catch {
     // response body wasn't JSON — keep the fallback
   }
-  throw new Error(message)
+  throw new Error(sanitizeCustomerText(message))
 }
 
 // ============================================================
@@ -152,7 +154,7 @@ export async function registerPhoneNumber(
   if (/already.*registered/i.test(message)) {
     return { success: true, alreadyRegistered: true }
   }
-  throw new Error(message)
+  throw new Error(sanitizeCustomerText(message))
 }
 
 export interface SubscribeWabaToAppArgs {

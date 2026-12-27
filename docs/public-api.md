@@ -540,4 +540,3 @@ broadcasts, and outbound webhooks â€” the full scope of
 [#245](https://github.com/ArnasDon/wacrm/issues/245). Future ideas
 (deals/pipelines, templates, flows, a delivery queue for webhooks) are
 not yet scheduled.
-

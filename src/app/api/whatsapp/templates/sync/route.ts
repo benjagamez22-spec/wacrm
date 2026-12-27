@@ -7,6 +7,7 @@ import {
 } from '@/lib/auth/account'
 import { decrypt } from '@/lib/whatsapp/encryption'
 import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize'
+import { sanitizeCustomerText } from '@/lib/brand/sanitize'
 import type { TemplateButton, TemplateSampleValues } from '@/types'
 
 /**
@@ -184,7 +185,10 @@ export async function POST() {
         } catch {
           // response wasn't JSON — keep the fallback
         }
-        return NextResponse.json({ error: metaErr }, { status: 502 })
+        return NextResponse.json(
+          { error: sanitizeCustomerText(metaErr) },
+          { status: 502 },
+        )
       }
 
       const metaBody: {

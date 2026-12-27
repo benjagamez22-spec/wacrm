@@ -67,7 +67,7 @@ describe('registerPhoneNumber', () => {
     expect(result).toEqual({ success: true, alreadyRegistered: true });
   });
 
-  it("surfaces Meta's PIN-required error verbatim so the UI can show it", async () => {
+  it('surfaces the PIN-required error without the provider name', async () => {
     fetchMock.mockResolvedValueOnce(
       errorResponse(400, {
         error: {
@@ -83,10 +83,12 @@ describe('registerPhoneNumber', () => {
         accessToken: 't',
         pin: '000000',
       }),
-    ).rejects.toThrow(/Two-step verification PIN required/);
+    ).rejects.toThrow(
+      /Two-step verification PIN required[\s\S]*Set one in WhatsApp Manager/,
+    );
   });
 
-  it('surfaces generic Meta errors as throw', async () => {
+  it('surfaces generic provider errors as throw', async () => {
     fetchMock.mockResolvedValueOnce(
       errorResponse(500, {
         error: { message: 'Internal Meta error' },
@@ -98,7 +100,7 @@ describe('registerPhoneNumber', () => {
         accessToken: 't',
         pin: '123456',
       }),
-    ).rejects.toThrow(/Internal Meta error/);
+    ).rejects.toThrow(/Internal WhatsApp error/);
   });
 });
 

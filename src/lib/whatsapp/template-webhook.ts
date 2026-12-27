@@ -29,6 +29,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { normalizeStatus } from './template-status-normalize'
+import { sanitizeCustomerText } from '@/lib/brand/sanitize'
 
 const TEMPLATE_WEBHOOK_FIELDS = new Set([
   'message_template_status_update',
@@ -126,7 +127,11 @@ async function handleStatusUpdate(
   const update: Record<string, unknown> = {
     status,
     rejection_reason:
-      status === 'REJECTED' ? value.reason ?? 'Rejected by WhatsApp' : null,
+      status === 'REJECTED'
+        ? value.reason
+          ? sanitizeCustomerText(value.reason)
+          : 'Rejected by WhatsApp'
+        : null,
     submission_error: null,
   }
 
