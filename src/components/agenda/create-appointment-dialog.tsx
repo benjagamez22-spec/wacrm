@@ -97,17 +97,8 @@ export function CreateAppointmentDialog({
     setNotes("");
 
     (async () => {
-      const [resourcesRes, servicesRes, contactsRes] = await Promise.all([
-        supabase
-          .from("agenda_resources")
-          .select("id, name, timezone")
-          .eq("is_active", true)
-          .order("name"),
-        supabase
-          .from("agenda_services")
-          .select("id, name, duration_min")
-          .eq("is_active", true)
-          .order("name"),
+      const [bootstrapRes, contactsRes] = await Promise.all([
+        fetch("/api/agenda/bootstrap", { method: "POST" }),
         supabase
           .from("contacts")
           .select("id, name, phone")
@@ -116,14 +107,17 @@ export function CreateAppointmentDialog({
       ]);
       if (cancelled) return;
 
-      if (resourcesRes.error || servicesRes.error || contactsRes.error) {
+      if (!bootstrapRes.ok || contactsRes.error) {
         setLoadError(true);
         setLoading(false);
         return;
       }
 
-      const nextResources = (resourcesRes.data ?? []) as ResourceOption[];
-      const nextServices = (servicesRes.data ?? []) as ServiceOption[];
+      const bootstrap = (await bootstrapRes.json().catch(() => null)) as
+        | { resources?: ResourceOption[]; services?: ServiceOption[] }
+        | null;
+      const nextResources = bootstrap?.resources ?? [];
+      const nextServices = bootstrap?.services ?? [];
       setResources(nextResources);
       setServices(nextServices);
       setContacts((contactsRes.data ?? []) as ContactOption[]);
