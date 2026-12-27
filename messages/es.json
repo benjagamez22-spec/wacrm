@@ -2002,8 +2002,30 @@
       "create": "Crear cita",
       "cancel": "Cancelar",
       "created": "Cita creada.",
-      "unknownContact": "Contacto sin nombre"
-    }
+      "unknownContact": "Contacto sin nombre",
+      "slotPlaceholder": "Selecciona una hora disponible",
+      "availabilityLoading": "Buscando horarios disponibles…",
+      "noSlots": "No hay horarios disponibles para esa fecha.",
+      "availabilityError": "No se pudieron consultar los horarios disponibles."
+    },
+    "reschedule": {
+      "title": "Reagendar cita",
+      "description": "Elige una nueva fecha y hora para esta cita.",
+      "keepNote": "El contacto, el servicio y el consultorio se mantienen.",
+      "dateLabel": "Nueva fecha",
+      "timeLabel": "Nueva hora",
+      "slotPlaceholder": "Selecciona una hora disponible",
+      "loadingSlots": "Buscando horarios disponibles…",
+      "noSlots": "No hay horarios disponibles para esa fecha.",
+      "availabilityError": "No se pudieron consultar los horarios disponibles.",
+      "save": "Reagendar cita",
+      "saving": "Reagendando…",
+      "saved": "Cita reagendada.",
+      "saveError": "No se pudo reagendar la cita.",
+      "cancel": "Cancelar",
+      "invalidSlot": "Selecciona una hora disponible."
+    },
+    "rescheduleButton": "Reagendar"
   },
   "Agents": {
     "page": {

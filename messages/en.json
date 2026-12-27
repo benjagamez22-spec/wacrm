@@ -2002,8 +2002,30 @@
       "create": "Create appointment",
       "cancel": "Cancel",
       "created": "Appointment created.",
-      "unknownContact": "Unnamed contact"
-    }
+      "unknownContact": "Unnamed contact",
+      "slotPlaceholder": "Select an available time",
+      "availabilityLoading": "Checking available times…",
+      "noSlots": "No available times for that date.",
+      "availabilityError": "Couldn't check availability."
+    },
+    "reschedule": {
+      "title": "Reschedule appointment",
+      "description": "Choose a new date and time for this appointment.",
+      "keepNote": "The contact, service, and office stay the same.",
+      "dateLabel": "New date",
+      "timeLabel": "New time",
+      "slotPlaceholder": "Select an available time",
+      "loadingSlots": "Checking available times…",
+      "noSlots": "No available times for that date.",
+      "availabilityError": "Couldn't check availability.",
+      "save": "Reschedule appointment",
+      "saving": "Rescheduling…",
+      "saved": "Appointment rescheduled.",
+      "saveError": "Couldn't reschedule the appointment.",
+      "cancel": "Cancel",
+      "invalidSlot": "Select an available time."
+    },
+    "rescheduleButton": "Reschedule"
   },
   "Agents": {
     "page": {

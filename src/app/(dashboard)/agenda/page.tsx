@@ -5,11 +5,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { useCan } from "@/hooks/use-can";
 import { CreateAppointmentDialog } from "@/components/agenda/create-appointment-dialog";
+import { RescheduleAppointmentDialog } from "@/components/agenda/reschedule-appointment-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   AlertCircle,
+  CalendarClock,
   CalendarDays,
   Clock,
   Loader2,
@@ -94,6 +96,7 @@ export default function AgendaPage() {
   const locale = useLocale();
   const canCreate = useCan("send-messages");
   const [createOpen, setCreateOpen] = useState(false);
+  const [rescheduleTarget, setRescheduleTarget] = useState<AppointmentRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
@@ -627,7 +630,7 @@ export default function AgendaPage() {
       ) : appointments.length === 0 && blocks.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-            <CalendarDays className="h-10 w-10 text-muted-foreground/60" />
+            <CalendarDays className="h-10 w-10 text-muted-foreground" />
             <p className="text-sm font-medium text-foreground">{t("noAppointments")}</p>
             <p className="max-w-sm text-xs text-muted-foreground">
               {t("noAppointmentsDescription")}
@@ -738,6 +741,16 @@ export default function AgendaPage() {
                             ? t("statusRescheduled")
                             : t("statusScheduled")}
                         </Badge>
+                        {canCreate ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setRescheduleTarget(appointment)}
+                          >
+                            <CalendarClock />
+                            {t("rescheduleButton")}
+                          </Button>
+                        ) : null}
                       </div>
                     );
                   })}
@@ -753,6 +766,24 @@ export default function AgendaPage() {
           open={createOpen}
           onOpenChange={setCreateOpen}
           onCreated={() => {
+            void load();
+          }}
+        />
+      ) : null}
+
+      {canCreate && rescheduleTarget ? (
+        <RescheduleAppointmentDialog
+          appointment={rescheduleTarget}
+          resource={
+            resources.find((r) => r.id === rescheduleTarget.resource_id) ?? null
+          }
+          contactName={
+            contacts[rescheduleTarget.contact_id]?.name ??
+            contacts[rescheduleTarget.contact_id]?.phone ??
+            null
+          }
+          onClose={() => setRescheduleTarget(null)}
+          onDone={() => {
             void load();
           }}
         />

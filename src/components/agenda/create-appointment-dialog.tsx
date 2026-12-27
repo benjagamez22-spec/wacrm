@@ -6,11 +6,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { createClient } from "@/lib/supabase/client";
-import {
-  addDays,
-  formatLocalDateTime,
-  localDateTimeToUtc,
-} from "@/lib/agenda/schedule";
+import { addDays, formatLocalDateTime } from "@/lib/agenda/schedule";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,6 +38,11 @@ interface ContactOption {
   phone: string | null;
 }
 
+interface SlotOption {
+  startsAt: string;
+  localTime: string;
+}
+
 interface CreateAppointmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -69,7 +70,10 @@ export function CreateAppointmentDialog({
   const [resourceId, setResourceId] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState("");
-  const [time, setTime] = useState("09:00");
+  const [startsAt, setStartsAt] = useState("");
+  const [slots, setSlots] = useState<SlotOption[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState(false);
   const [notes, setNotes] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -86,7 +90,10 @@ export function CreateAppointmentDialog({
     setResourceId("");
     setServiceId("");
     setDate("");
-    setTime("09:00");
+    setStartsAt("");
+    setSlots([]);
+    setSlotsLoading(false);
+    setSlotsError(false);
     setNotes("");
 
     (async () => {
@@ -142,6 +149,49 @@ export function CreateAppointmentDialog({
     ? formatLocalDateTime(new Date(), selectedResource.timezone).date
     : undefined;
 
+  useEffect(() => {
+    if (!open) return;
+    if (!resourceId || !serviceId || !date) {
+      setSlots([]);
+      setStartsAt("");
+      setSlotsLoading(false);
+      setSlotsError(false);
+      return;
+    }
+    let cancelled = false;
+    setSlots([]);
+    setStartsAt("");
+    setSlotsLoading(true);
+    setSlotsError(false);
+
+    (async () => {
+      try {
+        const res = await fetch("/api/agenda/availability", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ resourceId, serviceId, date }),
+        });
+        const payload = (await res.json().catch(() => null)) as
+          | { availability?: { slots?: SlotOption[] }; error?: unknown }
+          | null;
+        if (cancelled) return;
+        if (!res.ok) {
+          setSlotsError(true);
+          return;
+        }
+        setSlots(payload?.availability?.slots ?? []);
+      } catch {
+        if (!cancelled) setSlotsError(true);
+      } finally {
+        if (!cancelled) setSlotsLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, resourceId, serviceId, date]);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
@@ -150,19 +200,7 @@ export function CreateAppointmentDialog({
       setFormError(t("contactRequired"));
       return;
     }
-    if (!selectedResource || !selectedService || !date || !time) {
-      setFormError(t("invalidDate"));
-      return;
-    }
-
-    let startsAt: string;
-    try {
-      startsAt = localDateTimeToUtc(
-        date,
-        time,
-        selectedResource.timezone,
-      ).toISOString();
-    } catch {
+    if (!selectedResource || !selectedService || !date || !startsAt) {
       setFormError(t("invalidDate"));
       return;
     }
@@ -216,7 +254,7 @@ export function CreateAppointmentDialog({
     !!selectedResource &&
     !!selectedService &&
     !!date &&
-    !!time;
+    !!startsAt;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -338,15 +376,36 @@ export function CreateAppointmentDialog({
                 <Label htmlFor="appointment-time" className="text-foreground">
                   {t("timeLabel")}
                 </Label>
-                <Input
-                  id="appointment-time"
-                  type="time"
-                  step={300}
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                  disabled={saving}
-                  className="bg-muted text-foreground"
-                />
+                {slotsLoading ? (
+                  <div className="flex h-9 items-center gap-2 rounded-lg border border-border bg-muted px-2.5 text-sm text-muted-foreground">
+                    <Loader2 className="size-3.5 animate-spin" />
+                    {t("availabilityLoading")}
+                  </div>
+                ) : slotsError ? (
+                  <p className="flex h-9 items-center gap-1.5 text-sm text-destructive">
+                    <AlertCircle className="size-4 shrink-0" />
+                    {t("availabilityError")}
+                  </p>
+                ) : slots.length === 0 ? (
+                  <p className="flex h-9 items-center text-sm text-muted-foreground">
+                    {t("noSlots")}
+                  </p>
+                ) : (
+                  <select
+                    id="appointment-time"
+                    value={startsAt}
+                    onChange={(e) => setStartsAt(e.target.value)}
+                    disabled={saving}
+                    className={selectClass}
+                  >
+                    <option value="">{t("slotPlaceholder")}</option>
+                    {slots.map((slot) => (
+                      <option key={slot.startsAt} value={slot.startsAt}>
+                        {slot.localTime}
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             </div>
 

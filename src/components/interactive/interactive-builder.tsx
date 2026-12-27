@@ -164,7 +164,7 @@ export function InteractiveBuilder({
 
       {showPreview && (
         <div className="flex shrink-0 flex-col gap-1.5 md:w-[280px]">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {t("preview")}
           </span>
           <div className="rounded-lg bg-muted/40 p-3">
@@ -236,7 +236,7 @@ function ButtonsEditor({
               placeholder={t("buttonLabelPlaceholder")}
               className="flex-1 bg-muted"
             />
-            <span className="w-10 shrink-0 text-right text-[10px] text-muted-foreground">
+            <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">
               {b.title.length}/{INTERACTIVE_LIMITS.buttonTitleMaxLength}
             </span>
             {buttons.length > 1 && (
@@ -384,7 +384,7 @@ function ListEditor({
                     placeholder={t("rowTitlePlaceholder")}
                     className="flex-1 bg-muted"
                   />
-                  <span className="w-10 shrink-0 text-right text-[10px] text-muted-foreground">
+                  <span className="w-10 shrink-0 text-right text-xs text-muted-foreground">
                     {row.title.length}/{INTERACTIVE_LIMITS.listRowTitleMaxLength}
                   </span>
                   {totalRows > 1 && (
@@ -448,7 +448,7 @@ function KindButton({
       className={cn(
         "flex-1 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors",
         active
-          ? "border-primary bg-primary/10 text-primary"
+          ? "border-primary bg-primary/10 text-primary-text"
           : "border-border bg-muted text-muted-foreground hover:text-foreground",
       )}
     >
@@ -470,7 +470,7 @@ function Field({
     <div>
       <div className="mb-1 flex items-center justify-between">
         <label className="text-xs text-muted-foreground">{label}</label>
-        {counter && <span className="text-[10px] text-muted-foreground">{counter}</span>}
+        {counter && <span className="text-xs text-muted-foreground">{counter}</span>}
       </div>
       {children}
     </div>

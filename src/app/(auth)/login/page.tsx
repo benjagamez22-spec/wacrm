@@ -87,9 +87,9 @@ function LoginPageInner() {
         <CardHeader className="items-center text-center">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
             {inviteToken ? (
-              <UsersRound className="h-6 w-6 text-primary" />
+              <UsersRound className="h-6 w-6 text-primary-text" />
             ) : (
-              <MessageSquare className="h-6 w-6 text-primary" />
+              <MessageSquare className="h-6 w-6 text-primary-text" />
             )}
           </div>
           <CardTitle className="text-xl text-foreground">
@@ -131,7 +131,7 @@ function LoginPageInner() {
                 </Label>
                 <Link
                   href="/forgot-password"
-                  className="text-sm text-primary hover:text-primary/80"
+                  className="text-sm text-primary-text hover:text-primary-text/80"
                 >
                   {t('forgotPassword')}
                 </Link>
@@ -164,7 +164,7 @@ function LoginPageInner() {
                   ? `/signup?invite=${encodeURIComponent(inviteToken)}`
                   : "/signup"
               }
-              className="text-primary hover:text-primary/80"
+              className="text-primary-text hover:text-primary-text/80"
             >
               {t('createAccount')}
             </Link>

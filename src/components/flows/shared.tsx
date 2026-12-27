@@ -113,7 +113,7 @@ export const NODE_META: Record<
   send_buttons: {
     label: 'Send buttons',
     icon: ListChecks,
-    color: 'text-primary',
+    color: 'text-primary-text',
     blurb: 'Sends quick-reply buttons',
     category: 'messaging',
   },

@@ -21,6 +21,7 @@ import {
   addDays,
   formatLocalDateTime,
   hmToMinutes,
+  isValidDateString,
   localDateTimeToUtc,
   resolveService,
   selectOfferSlots,
@@ -457,6 +458,122 @@ export interface AvailabilityResult {
   limit: number;
 }
 
+export interface ManualAvailabilityInput {
+  date: string;
+  resourceId?: string | null;
+  serviceId?: string | null;
+  /** For a reschedule: reuse the appointment's resource, service and duration. */
+  appointmentId?: string | null;
+  now?: Date;
+}
+
+export interface ManualAvailabilityResult {
+  resourceId: string;
+  resourceName: string;
+  serviceName: string;
+  durationMin: number;
+  timezone: string;
+  date: string;
+  slots: Slot[];
+}
+
+/**
+ * Availability for staff-driven booking. Uses the manual 5-minute grid and
+ * no minimum-notice delay, matching bookManualAppointment and the manual
+ * reschedule flow.
+ */
+export async function getManualAvailability(
+  db: SupabaseClient,
+  accountId: string,
+  input: ManualAvailabilityInput
+): Promise<ManualAvailabilityResult> {
+  const now = input.now ?? new Date();
+  if (!input.date || !isValidDateString(input.date)) {
+    throw badRequest('date debe tener formato YYYY-MM-DD.');
+  }
+
+  let resource: AgendaResourceRow;
+  let serviceName: string;
+  let durationMin: number;
+
+  if (input.appointmentId) {
+    if (!isUuid(input.appointmentId)) throw badRequest('appointment_id no es un UUID válido.');
+    const appointment = await getAppointmentRow(db, accountId, input.appointmentId);
+    if (!appointment) throw new AgendaError('not_found', 'No encuentro esa cita.', 404);
+    if (!isActiveAppointmentStatus(appointment.status)) {
+      throw new AgendaError('not_active', 'Esa cita ya no está vigente.', 409);
+    }
+    const found = await getResourceRow(db, accountId, appointment.resource_id);
+    if (!found || !found.is_active) {
+      throw new AgendaError('resource_unavailable', 'Ese consultorio ya no está activo.', 409);
+    }
+    resource = found;
+    serviceName = appointment.service;
+    durationMin = Math.round(
+      (Date.parse(appointment.ends_at) - Date.parse(appointment.starts_at)) / 60_000
+    );
+    if (!Number.isFinite(durationMin) || durationMin <= 0) {
+      throw badRequest('La cita no tiene una duración válida.');
+    }
+  } else {
+    if (!isUuid(input.resourceId)) throw badRequest('resource_id no es un UUID válido.');
+    if (!isUuid(input.serviceId)) throw badRequest('service_id no es un UUID válido.');
+    const found = await getResourceRow(db, accountId, input.resourceId);
+    if (!found || !found.is_active) {
+      throw new AgendaError('resource_unavailable', 'Ese consultorio ya no está activo.', 409);
+    }
+    const { data: serviceData, error: serviceError } = await db
+      .from('agenda_services')
+      .select('*')
+      .eq('account_id', accountId)
+      .eq('id', input.serviceId)
+      .maybeSingle();
+    if (serviceError) throw internal('no se pudo leer el servicio', serviceError);
+    const service = serviceData as AgendaServiceRow | null;
+    if (!service || !service.is_active) {
+      throw new AgendaError('service_unavailable', 'Ese servicio ya no está activo.', 409);
+    }
+    resource = found;
+    serviceName = service.name;
+    durationMin = service.duration_min;
+  }
+
+  const dayStart = localDateTimeToUtc(input.date, '00:00', resource.timezone).toISOString();
+  const dayEnd = localDateTimeToUtc(
+    addDays(input.date, 1),
+    '00:00',
+    resource.timezone
+  ).toISOString();
+  const busy = await getBusyIntervals(
+    db,
+    accountId,
+    resource.id,
+    dayStart,
+    dayEnd,
+    input.appointmentId ?? undefined
+  );
+  const slots = slotsForDay({
+    date: input.date,
+    timezone: resource.timezone,
+    workHours: validateWorkHours(resource.work_hours),
+    durationMin,
+    busy,
+    now,
+    minNoticeMin: 0,
+    slotStepMin: 5,
+  });
+
+  return {
+    resourceId: resource.id,
+    resourceName: resource.name,
+    serviceName,
+    durationMin,
+    timezone: resource.timezone,
+    date: input.date,
+    slots,
+  };
+}
+
 async function getBusyIntervals(
   db: SupabaseClient,
   accountId: string,
@@ -854,6 +971,11 @@ export interface RescheduleInput {
   now?: Date;
 }
 
+export interface ManualRescheduleInput {
+  startsAt: string;
+  now?: Date;
+}
+
 async function getAppointmentRow(
   db: SupabaseClient,
   accountId: string,
@@ -942,6 +1064,82 @@ export async function rescheduleFromOffer(
     }
     throw internal('no se pudo reagendar la cita', error);
   }
+  const contact = await getContactSummary(db, old.contact_id);
+  try {
+    await syncAppointmentToGoogle(accountId, old.id);
+    await syncAppointmentToGoogle(accountId, (data as AppointmentRow).id);
+  } catch {
+    // Google is a mirror: a reschedule must still succeed if the sync fails.
+  }
+  return serializeAppointment(
+    data as AppointmentRow,
+    { id: resource.id, name: resource.name, timezone: resource.timezone },
+    contact
+  );
+}
+
+/**
+ * Staff-driven reschedule. Keeps the same contact, resource, service and
+ * duration; the old appointment is cancelled and the new one created in a
+ * single transaction by agenda_reschedule_appointment.
+ */
+export async function rescheduleManualAppointment(
+  db: SupabaseClient,
+  accountId: string,
+  appointmentId: string,
+  input: ManualRescheduleInput
+): Promise<AppointmentView> {
+  const now = input.now ?? new Date();
+  const old = await getAppointmentRow(db, accountId, appointmentId);
+  if (!old) throw new AgendaError('not_found', 'No encuentro esa cita.', 404);
+  if (!isActiveAppointmentStatus(old.status)) {
+    throw new AgendaError('not_active', 'Esa cita ya no está vigente.', 409);
+  }
+  const resource = await getResourceRow(db, accountId, old.resource_id);
+  if (!resource || !resource.is_active) {
+    throw new AgendaError('resource_unavailable', 'Ese consultorio ya no está activo.', 409);
+  }
+  const durationMin = Math.round(
+    (Date.parse(old.ends_at) - Date.parse(old.starts_at)) / 60_000
+  );
+  if (!Number.isFinite(durationMin) || durationMin <= 0) {
+    throw badRequest('La cita no tiene una duración válida.');
+  }
+  const startMs = Date.parse(input.startsAt);
+  if (!Number.isFinite(startMs)) throw badRequest('starts_at no es una fecha válida.');
+  const startsAt = new Date(startMs).toISOString();
+  await assertSlotFree(db, accountId, resource, durationMin, startsAt, now, old.id, {
+    slotStepMin: 5,
+    minNoticeMin: 0,
+  });
+  const endsAt = new Date(startMs + durationMin * 60_000).toISOString();
+
+  const { data, error } = await db
+    .rpc('agenda_reschedule_appointment', {
+      p_account_id: accountId,
+      p_appointment_id: old.id,
+      p_starts_at: startsAt,
+      p_ends_at: endsAt,
+      p_created_by: 'operator',
+    })
+    .single();
+
+  if (error || !data) {
+    if (isOverlapError(error)) {
+      throw new AgendaError('slot_taken', 'Ese horario se acaba de ocupar.', 409);
+    }
+    const text = `${(error as { message?: string })?.message ?? ''} ${
+      (error as { details?: string })?.details ?? ''
+    }`;
+    if (text.includes('appointment_not_found')) {
+      throw new AgendaError('not_found', 'No encuentro esa cita.', 404);
+    }
+    if (text.includes('appointment_not_active')) {
+      throw new AgendaError('not_active', 'Esa cita ya no está vigente.', 409);
+    }
+    throw internal('no se pudo reagendar la cita', error);
+  }
+
   const contact = await getContactSummary(db, old.contact_id);
   try {
     await syncAppointmentToGoogle(accountId, old.id);

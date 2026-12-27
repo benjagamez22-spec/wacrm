@@ -106,7 +106,7 @@ function SignupPageInner() {
         <Card className="w-full max-w-md border-border bg-card">
           <CardHeader className="items-center text-center">
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
-              <CheckCircle className="h-6 w-6 text-primary" />
+              <CheckCircle className="h-6 w-6 text-primary-text" />
             </div>
             <CardTitle className="text-xl text-foreground">
               {t("successTitle")}
@@ -144,9 +144,9 @@ function SignupPageInner() {
         <CardHeader className="items-center text-center">
           <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
             {inviteToken ? (
-              <UsersRound className="h-6 w-6 text-primary" />
+              <UsersRound className="h-6 w-6 text-primary-text" />
             ) : (
-              <MessageSquare className="h-6 w-6 text-primary" />
+              <MessageSquare className="h-6 w-6 text-primary-text" />
             )}
           </div>
           <CardTitle className="text-xl text-foreground">
@@ -241,7 +241,7 @@ function SignupPageInner() {
                   ? `/login?invite=${encodeURIComponent(inviteToken)}`
                   : "/login"
               }
-              className="text-primary hover:text-primary/80"
+              className="text-primary-text hover:text-primary-text/80"
             >
               {t("signIn")}
             </Link>

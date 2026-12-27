@@ -227,7 +227,7 @@ export function VoiceSettings() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-foreground">
-                  <Phone className="size-4 text-primary" />
+                  <Phone className="size-4 text-primary-text" />
                   {t('retellAgent')}
                   <Badge variant={status.is_active ? 'secondary' : 'outline'}>
                     {status.is_active ? t('active') : t('inactive')}
@@ -260,7 +260,7 @@ export function VoiceSettings() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-foreground">
-                  <Phone className="size-4 text-primary" />
+                  <Phone className="size-4 text-primary-text" />
                   {t('connectTitle')}
                 </CardTitle>
                 <CardDescription className="text-muted-foreground">
