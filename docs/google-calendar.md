@@ -157,7 +157,7 @@ curl -sS -H "x-cron-secret: $(cat /root/.wacrm-google-sync-secret)" \
 - Transacción SQL: un calendario específico no puede repetirse entre
   recursos ni ser el predeterminado de la cuenta; los bloqueos se admiten
   una vez por recurso y evento.
-- Pruebas de agenda/Google: 51/51. Suite completa: 740/745 (5 fallas
+- Pruebas de agenda/Google: 51/51. Suite completa: 742/747 (5 fallas
   preexistentes de `date-utils` y `whatsapp/send`).
 - `docs/agenda.md` conserva el detalle del calendario por recurso.
 

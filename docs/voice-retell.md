@@ -12,6 +12,8 @@ fase.
   saludo (con aviso de grabación) y las herramientas.
 - Un **agente** en Retell apuntando a ese LLM, con voz `retell-Andrea`,
   idioma `es-419`, timezone y webhook.
+- Un análisis post-llamada con el preset `call_summary`, configurado para
+  que Retell redacte el resumen en español de México.
 - Una **API key de wacrm** con scopes `agenda:read`, `agenda:write` y
   `knowledge:read`; Retell la lleva en el header `Authorization` de
   cada custom function. Se guarda cifrada en `voice_agents`.
@@ -113,11 +115,34 @@ Al procesar:
   `external_conversation_id = call_id`, y guarda la transcripción como
   mensajes (roles `agent` / `customer`).
 - **`call_analyzed`**: guarda el resumen de Retell
-  (`call_analysis.call_summary`) en `voice_calls` y lo crea **una sola
-  vez** como nota en la ficha del contacto:
-  `📞 Resumen automático de la llamada`.
+  (`call_analysis.call_summary`, generado en español por la configuración
+  post-llamada del agente) en `voice_calls` y lo crea **una sola vez** como
+  nota en la ficha del contacto: `📞 Resumen automático de la llamada`.
 - El procesamiento es idempotente: los reenvíos no duplican mensajes ni
   notas.
+
+## Resumen en español
+
+El alta/actualización del agente envía `post_call_analysis_data` con el
+preset `call_summary` y un prompt en español de México (2 a 4 frases:
+motivo, resultado, cita o recado y siguiente paso). El
+`post_call_analysis_model` sigue siendo el de Retell (`tell-1`). wacrm
+guarda el resumen tal cual y lo crea como nota; no hace una segunda
+llamada de traducción ni añade otro proveedor. Decisión D-025.
+
+Los resúmenes ya guardados no se reescriben solos; se actualizan al
+reanalizar la llamada en Retell o con una llamada nueva. La llamada de
+aceptación del 23-dic conserva su resumen histórico en inglés.
+
+## Verificación
+
+- Agente `agent_4fa0affb8b4edb787c13ec7d84`, versión 3 publicada con
+  `post_call_analysis_data` visible en Retell.
+- Reanálisis de una llamada de prueba: el resumen pasó de inglés a
+  español (`El agente saludó al usuario...`). La llamada real
+  `call_126bcc5e195e8ed3e3d63736a7e` no se modificó.
+- Pruebas de post-llamada 2/2; suite completa 742/747 (5 fallas
+  preexistentes).
 
 ## Probar sin número
 
@@ -142,9 +167,7 @@ timezone del agente sigue el de la agenda.
 
 - Número telefónico (EE. UU. de Retell para demo; Twilio MX cuando salga
   el RFC) y atarlo al agente con `agent_version: "latest_published"`.
-- Herramienta de transferencia a recepción (se activa en el alta cuando
-  exista `transfer_number`; falta el número real).
-- El resumen de Retell (`call_summary`) sale en inglés aunque la llamada
-  sea en español; definir si se traduce o se genera en español.
+- Falta el número real para activar la transferencia a recepción; la
+  herramienta ya se agrega cuando existe `transfer_number`.
 - Limpieza de los contactos/conversaciones de prueba de F1/F2 antes de
   armar la cuenta demo definitiva.
