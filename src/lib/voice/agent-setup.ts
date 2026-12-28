@@ -14,6 +14,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { generateApiKey } from '@/lib/api-keys/keys';
 import { decrypt, encrypt } from '@/lib/whatsapp/encryption';
 
+import { buildPostCallAnalysisData } from './post-call';
 import { buildGreeting, buildVoicePrompt } from './prompt';
 import { buildVoiceTools } from './tools';
 import {
@@ -241,6 +242,7 @@ function buildAgentSettings(params: {
     end_call_after_silence_ms: 20_000,
     max_call_duration_ms: 600_000,
     data_storage_setting: 'everything',
+    post_call_analysis_data: buildPostCallAnalysisData(),
   };
 }
 
