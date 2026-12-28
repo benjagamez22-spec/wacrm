@@ -41,4 +41,3 @@
 2. Importar `useTranslations("Namespace")` en el componente y usar `useLocale()` cuando se trate de fechas.
 3. Validar ICU/deep merge y ejecutar `npm run typecheck` y `npx vitest run src/i18n/messages.test.ts`.
 4. Hacer deploy en Coolify. Si el cambio es de locale o de build, el rebuild es obligatorio.
-
