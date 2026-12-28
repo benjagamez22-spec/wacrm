@@ -1911,7 +1911,13 @@
       "blockFromGoogleHint": "This block comes from Google Calendar and cannot be deleted here.",
       "blockLiveHint": "Blocks are interpreted in the office time zone.",
       "cancel": "Cancel",
-      "confirmDeleteBlock": "Delete this block?"
+      "confirmDeleteBlock": "Delete this block?",
+      "googleCalendar": "Google calendar",
+      "googleCalendarDefault": "Account default calendar",
+      "googleCalendarHint": "Appointments for this resource sync to its own calendar. A calendar can only be assigned to one resource; resources without one use the account default.",
+      "googleCalendarNotConnected": "Connect Google Calendar from the Agenda page to assign a calendar to this resource.",
+      "resourceCalendarDefault": "The account default calendar cannot be assigned as a resource calendar.",
+      "resourceCalendarInUse": "That calendar is already assigned to another resource."
     }
   },
   "Agenda": {
@@ -1940,7 +1946,7 @@
       "googleAccount": "Google account",
       "connectHint": "Connect to sync appointments both ways.",
       "oauthMissing": "Google Calendar OAuth is not configured on this server.",
-      "calendar": "Calendar",
+      "calendar": "기본 캘린더",
       "loadingCalendars": "Loading calendars...",
       "noWritableCalendars": "No writable calendars found.",
       "primarySuffix": " (primary)",

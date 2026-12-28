@@ -595,7 +595,7 @@
       "loadError": "No se pudo cargar la configuración de la agenda.",
       "readOnly": "Solo un administrador puede modificar la agenda.",
       "resourcesTitle": "Consultorios y doctores",
-      "resourcesDescription": "Define quién atiende, su horario y su zona horaria.",
+      "resourcesDescription": "Define quién atiende, su horario, su zona horaria y su calendario de Google.",
       "addResource": "Añadir consultorio o doctor",
       "noResources": "Aún no hay consultorios ni doctores.",
       "noResourcesDescription": "Añade el primero para que la agenda y el agente de voz puedan ofrecer horarios.",
@@ -674,7 +674,13 @@
       "blockFromGoogleHint": "Este bloqueo viene de Google Calendar y no se puede eliminar aquí.",
       "blockLiveHint": "Los bloqueos se interpretan en la zona horaria del consultorio.",
       "cancel": "Cancelar",
-      "confirmDeleteBlock": "¿Eliminar este bloqueo?"
+      "confirmDeleteBlock": "¿Eliminar este bloqueo?",
+      "googleCalendar": "Calendario de Google",
+      "googleCalendarDefault": "Calendario predeterminado de la cuenta",
+      "googleCalendarHint": "Las citas de este recurso se sincronizan en su propio calendario. Un calendario solo puede asignarse a un recurso; los demás usan el predeterminado de la cuenta.",
+      "googleCalendarNotConnected": "Conecta Google Calendar desde la Agenda para asignar un calendario a este recurso.",
+      "resourceCalendarDefault": "El calendario predeterminado de la cuenta no se puede asignar a un recurso.",
+      "resourceCalendarInUse": "Ese calendario ya está asignado a otro recurso."
     }
   },
   "Flows": {
@@ -1940,7 +1946,7 @@
       "googleAccount": "cuenta de Google",
       "connectHint": "Conecta para sincronizar citas en ambos sentidos.",
       "oauthMissing": "Google Calendar OAuth no está configurado en este servidor.",
-      "calendar": "Calendario",
+      "calendar": "Calendario predeterminado",
       "loadingCalendars": "Cargando calendarios...",
       "noWritableCalendars": "No se encontraron calendarios con permiso de escritura.",
       "primarySuffix": " (primario)",

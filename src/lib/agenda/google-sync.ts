@@ -40,6 +40,11 @@ import { supabaseAdmin } from '@/lib/flows/admin-client';
 
 import { isActiveAppointmentStatus } from './rules';
 import { DEFAULT_TIMEZONE, localDateTimeToUtc } from './schedule';
+import {
+  groupResourcesByCalendar,
+  type CalendarGroup,
+  type CalendarResource,
+} from './calendar-groups';
 
 const IMPORT_WINDOW_DAYS = 120;
 const BACKFILL_WINDOW_DAYS = 180;
@@ -66,6 +71,7 @@ type AppointmentSyncRow = {
   notes: string | null;
   created_by: string;
   google_event_id: string | null;
+  google_calendar_id: string | null;
   google_sync_pending: boolean;
 };
 
@@ -76,6 +82,7 @@ type AppointmentEventRow = Pick<
   | 'starts_at'
   | 'ends_at'
   | 'google_event_id'
+  | 'google_calendar_id'
   | 'google_sync_pending'
   | 'contact_id'
   | 'resource_id'
@@ -91,7 +98,7 @@ type ImportedBlock = {
   resource_id: string;
 };
 
-type ResourceRow = { id: string; name: string; timezone: string };
+type ResourceRow = CalendarResource;
 
 type ContactRow = { name: string | null; phone: string | null };
 
@@ -217,11 +224,26 @@ async function loadResource(
 ): Promise<ResourceRow | null> {
   const { data } = await db
     .from('agenda_resources')
-    .select('id, name, timezone')
+    .select('id, name, timezone, google_calendar_id')
     .eq('account_id', accountId)
     .eq('id', resourceId)
     .maybeSingle();
   return (data as ResourceRow | null) ?? null;
+}
+
+async function loadResources(
+  db: SupabaseClient,
+  accountId: string
+): Promise<ResourceRow[]> {
+  const { data, error } = await db
+    .from('agenda_resources')
+    .select('id, name, timezone, google_calendar_id, is_active')
+    .eq('account_id', accountId)
+    .order('created_at', { ascending: true });
+  if (error) {
+    throw new Error(`No se pudieron leer los recursos de la agenda: ${error.message}`);
+  }
+  return (data ?? []) as ResourceRow[];
 }
 
 async function loadContact(
@@ -253,28 +275,28 @@ async function markPending(
 
 async function pushEvent(
   accessToken: string,
-  connection: GoogleCalendarConnectionRow,
+  calendarId: string,
   eventId: string,
   body: GoogleEventInput,
   hasExistingEvent: boolean
 ): Promise<AppointmentSyncOutcome> {
   if (hasExistingEvent) {
     try {
-      await updateGoogleCalendarEvent(accessToken, connection.calendar_id, eventId, body);
+      await updateGoogleCalendarEvent(accessToken, calendarId, eventId, body);
       return 'updated';
     } catch (error) {
       if (!isNotFound(error)) throw error;
     }
   }
   try {
-    await createGoogleCalendarEvent(accessToken, connection.calendar_id, body, eventId);
+    await createGoogleCalendarEvent(accessToken, calendarId, body, eventId);
     return 'created';
   } catch (error) {
     if (!isConflict(error)) throw error;
   }
   // The event id already exists (a previous attempt succeeded but its
   // response was lost). Reconcile by updating it.
-  await updateGoogleCalendarEvent(accessToken, connection.calendar_id, eventId, body);
+  await updateGoogleCalendarEvent(accessToken, calendarId, eventId, body);
   return 'updated';
 }
 
@@ -286,7 +308,7 @@ async function syncAppointmentWithConnection(
   const { data: appointmentData, error: readError } = await db
     .from('appointments')
     .select(
-      'id, account_id, resource_id, contact_id, service, starts_at, ends_at, status, notes, created_by, google_event_id, google_sync_pending'
+      'id, account_id, resource_id, contact_id, service, starts_at, ends_at, status, notes, created_by, google_event_id, google_calendar_id, google_sync_pending'
     )
     .eq('account_id', connection.account_id)
     .eq('id', appointmentId)
@@ -298,12 +320,32 @@ async function syncAppointmentWithConnection(
   if (isActiveAppointmentStatus(appointment.status)) {
     try {
       const accessToken = await getGoogleAccessTokenForConnection(db, connection);
-      const eventId =
-        appointment.google_event_id ?? googleEventIdForAppointment(appointment.id);
       const [resource, contact] = await Promise.all([
         loadResource(db, appointment.account_id, appointment.resource_id),
         loadContact(db, appointment.account_id, appointment.contact_id),
       ]);
+      const targetCalendarId =
+        resource?.google_calendar_id ?? connection.calendar_id;
+      const currentCalendarId =
+        appointment.google_calendar_id ?? connection.calendar_id;
+      let eventId =
+        appointment.google_event_id ?? googleEventIdForAppointment(appointment.id);
+      let hasExistingEvent = Boolean(appointment.google_event_id);
+
+      if (hasExistingEvent && targetCalendarId !== currentCalendarId) {
+        try {
+          await deleteGoogleCalendarEvent(
+            accessToken,
+            currentCalendarId,
+            appointment.google_event_id as string
+          );
+        } catch (error) {
+          if (!isNotFound(error)) throw error;
+        }
+        eventId = freshGoogleEventIdForAppointment(appointment.id);
+        hasExistingEvent = false;
+      }
+
       const body = buildEventBody(
         appointment,
         contact,
@@ -311,14 +353,18 @@ async function syncAppointmentWithConnection(
       );
       const outcome = await pushEvent(
         accessToken,
-        connection,
+        targetCalendarId,
         eventId,
         body,
-        Boolean(appointment.google_event_id)
+        hasExistingEvent
       );
       await db
         .from('appointments')
-        .update({ google_event_id: eventId, google_sync_pending: false })
+        .update({
+          google_event_id: eventId,
+          google_calendar_id: targetCalendarId,
+          google_sync_pending: false,
+        })
         .eq('account_id', appointment.account_id)
         .eq('id', appointment.id);
       return outcome;
@@ -334,21 +380,31 @@ async function syncAppointmentWithConnection(
 
   if (appointment.status === 'cancelled') {
     if (!appointment.google_event_id) {
-      if (appointment.google_sync_pending) {
-        await markPending(db, appointment.account_id, appointment.id, false);
+      if (appointment.google_sync_pending || appointment.google_calendar_id) {
+        await db
+          .from('appointments')
+          .update({ google_sync_pending: false, google_calendar_id: null })
+          .eq('account_id', appointment.account_id)
+          .eq('id', appointment.id);
       }
       return 'skipped';
     }
     try {
       const accessToken = await getGoogleAccessTokenForConnection(db, connection);
+      const currentCalendarId =
+        appointment.google_calendar_id ?? connection.calendar_id;
       await deleteGoogleCalendarEvent(
         accessToken,
-        connection.calendar_id,
+        currentCalendarId,
         appointment.google_event_id
       );
       await db
         .from('appointments')
-        .update({ google_event_id: null, google_sync_pending: false })
+        .update({
+          google_event_id: null,
+          google_calendar_id: null,
+          google_sync_pending: false,
+        })
         .eq('account_id', appointment.account_id)
         .eq('id', appointment.id);
       return 'deleted';
@@ -385,14 +441,20 @@ export async function syncAppointmentToGoogle(
   }
 }
 
+function blockKey(resourceId: string, eventId: string): string {
+  return `${resourceId}:${eventId}`;
+}
+
 async function loadAppointmentEventMap(
   db: SupabaseClient,
   accountId: string,
   windowStart: string,
-  windowEnd: string
+  windowEnd: string,
+  resourceIds?: string[]
 ): Promise<Map<string, AppointmentEventRow>> {
+  if (resourceIds && resourceIds.length === 0) return new Map();
   const select =
-    'id, status, starts_at, ends_at, google_event_id, google_sync_pending, contact_id, resource_id, service';
+    'id, status, starts_at, ends_at, google_event_id, google_calendar_id, google_sync_pending, contact_id, resource_id, service';
   const [withGoogle, inWindow] = await Promise.all([
     db
       .from('appointments')
@@ -421,8 +483,10 @@ async function loadAppointmentEventMap(
     rows.set(row.id, row);
   }
 
+  const allowed = resourceIds ? new Set(resourceIds) : null;
   const byEventId = new Map<string, AppointmentEventRow>();
   for (const row of rows.values()) {
+    if (allowed && !allowed.has(row.resource_id)) continue;
     if (row.google_event_id) {
       byEventId.set(row.google_event_id, row);
       continue;
@@ -439,58 +503,37 @@ async function loadAppointmentEventMap(
 
 async function loadImportedBlocks(
   db: SupabaseClient,
-  accountId: string
+  accountId: string,
+  resourceIds?: string[]
 ): Promise<Map<string, ImportedBlock>> {
+  if (resourceIds && resourceIds.length === 0) return new Map();
   const { data, error } = await db
     .from('agenda_blocks')
     .select('id, google_event_id, starts_at, ends_at, reason, resource_id')
     .eq('account_id', accountId)
     .not('google_event_id', 'is', null);
   if (error) throw new Error(`No se pudieron leer los bloqueos de Google: ${error.message}`);
+  const allowed = resourceIds ? new Set(resourceIds) : null;
   const map = new Map<string, ImportedBlock>();
   for (const row of (data ?? []) as ImportedBlock[]) {
-    if (row.google_event_id) map.set(row.google_event_id, row);
+    if (!row.google_event_id) continue;
+    if (allowed && !allowed.has(row.resource_id)) continue;
+    map.set(blockKey(row.resource_id, row.google_event_id), row);
   }
   return map;
-}
-
-async function clearImportedBlocks(
-  db: SupabaseClient,
-  accountId: string
-): Promise<void> {
-  const { error } = await db
-    .from('agenda_blocks')
-    .delete()
-    .eq('account_id', accountId)
-    .not('google_event_id', 'is', null);
-  if (error) throw new Error(`No se pudieron limpiar los bloqueos de Google: ${error.message}`);
-}
-
-async function defaultResource(
-  db: SupabaseClient,
-  accountId: string
-): Promise<ResourceRow | null> {
-  const { data } = await db
-    .from('agenda_resources')
-    .select('id, name, timezone')
-    .eq('account_id', accountId)
-    .eq('is_active', true)
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  return (data as ResourceRow | null) ?? null;
 }
 
 async function upsertImportedBlock(
   db: SupabaseClient,
   accountId: string,
-  connection: GoogleCalendarConnectionRow,
+  calendarId: string,
   resourceId: string,
   blockMap: Map<string, ImportedBlock>,
   event: GoogleCalendarEvent,
   interval: EventInterval
 ): Promise<'inserted' | 'updated' | 'unchanged'> {
-  const existing = blockMap.get(event.id);
+  const key = blockKey(resourceId, event.id);
+  const existing = blockMap.get(key);
   const reason = event.summary?.trim() || 'Google Calendar';
 
   if (existing) {
@@ -509,12 +552,12 @@ async function upsertImportedBlock(
         ends_at: interval.end,
         reason,
         resource_id: resourceId,
-        google_calendar_id: connection.calendar_id,
+        google_calendar_id: calendarId,
       })
       .eq('account_id', accountId)
       .eq('id', existing.id);
     if (error) throw new Error(`No se pudo actualizar el bloqueo de Google: ${error.message}`);
-    blockMap.set(event.id, {
+    blockMap.set(key, {
       ...existing,
       starts_at: interval.start,
       ends_at: interval.end,
@@ -533,7 +576,7 @@ async function upsertImportedBlock(
       ends_at: interval.end,
       reason,
       google_event_id: event.id,
-      google_calendar_id: connection.calendar_id,
+      google_calendar_id: calendarId,
     })
     .select('id, google_event_id, starts_at, ends_at, reason, resource_id')
     .single();
@@ -543,6 +586,7 @@ async function upsertImportedBlock(
         .from('agenda_blocks')
         .select('id, google_event_id, starts_at, ends_at, reason, resource_id')
         .eq('account_id', accountId)
+        .eq('resource_id', resourceId)
         .eq('google_event_id', event.id)
         .maybeSingle();
       if (retry.data) {
@@ -554,29 +598,27 @@ async function upsertImportedBlock(
             ends_at: interval.end,
             reason,
             resource_id: resourceId,
-            google_calendar_id: connection.calendar_id,
+            google_calendar_id: calendarId,
           })
           .eq('account_id', accountId)
           .eq('id', row.id);
-        blockMap.set(event.id, { ...row, starts_at: interval.start, ends_at: interval.end, reason, resource_id: resourceId });
+        blockMap.set(key, { ...row, starts_at: interval.start, ends_at: interval.end, reason, resource_id: resourceId });
         return 'updated';
       }
     }
     throw new Error(`No se pudo importar el evento de Google: ${error.message}`);
   }
-  if (data) {
-    blockMap.set(event.id, data as ImportedBlock);
-  }
+  if (data) blockMap.set(key, data as ImportedBlock);
   return 'inserted';
 }
 
-async function deleteImportedBlock(
+async function deleteImportedBlockEntry(
   db: SupabaseClient,
   accountId: string,
   blockMap: Map<string, ImportedBlock>,
-  eventId: string
+  key: string
 ): Promise<boolean> {
-  const existing = blockMap.get(eventId);
+  const existing = blockMap.get(key);
   if (!existing) return false;
   const { error } = await db
     .from('agenda_blocks')
@@ -584,8 +626,24 @@ async function deleteImportedBlock(
     .eq('account_id', accountId)
     .eq('id', existing.id);
   if (error) throw new Error(`No se pudo borrar el bloqueo de Google: ${error.message}`);
-  blockMap.delete(eventId);
+  blockMap.delete(key);
   return true;
+}
+
+async function deleteImportedBlocksForEvent(
+  db: SupabaseClient,
+  accountId: string,
+  blockMap: Map<string, ImportedBlock>,
+  eventId: string
+): Promise<number> {
+  const keys = [...blockMap.entries()]
+    .filter(([, block]) => block.google_event_id === eventId)
+    .map(([key]) => key);
+  let deleted = 0;
+  for (const key of keys) {
+    if (await deleteImportedBlockEntry(db, accountId, blockMap, key)) deleted++;
+  }
+  return deleted;
 }
 
 interface PullResult {
@@ -597,9 +655,11 @@ interface PullResult {
   errors: string[];
 }
 
-async function pullGoogleCalendarChanges(
+async function pullCalendarGroup(
   db: SupabaseClient,
-  connection: GoogleCalendarConnectionRow
+  connection: GoogleCalendarConnectionRow,
+  group: CalendarGroup,
+  useSyncToken: boolean
 ): Promise<PullResult> {
   const accessToken = await getGoogleAccessTokenForConnection(db, connection);
   const now = Date.now();
@@ -608,40 +668,45 @@ async function pullGoogleCalendarChanges(
     now + IMPORT_WINDOW_DAYS * 24 * 60 * 60 * 1000
   ).toISOString();
 
-  let fullSync = !connection.sync_token;
-  let result: { events: GoogleCalendarEvent[]; nextSyncToken: string | null };
-  if (fullSync) {
-    result = await listGoogleCalendarEvents(accessToken, connection.calendar_id, {
+  let fullSync = true;
+  let result: Awaited<ReturnType<typeof listGoogleCalendarEvents>>;
+  if (useSyncToken) {
+    fullSync = !connection.sync_token;
+    if (fullSync) {
+      result = await listGoogleCalendarEvents(accessToken, group.calendarId, {
+        timeMin: windowStart,
+        timeMax: windowEnd,
+      });
+    } else {
+      try {
+        result = await listGoogleCalendarEvents(accessToken, group.calendarId, {
+          syncToken: connection.sync_token,
+        });
+      } catch (error) {
+        if (error instanceof GoogleApiError && error.status === 410) {
+          await db
+            .from('google_calendar_connections')
+            .update({ sync_token: null })
+            .eq('account_id', connection.account_id);
+          fullSync = true;
+          result = await listGoogleCalendarEvents(accessToken, group.calendarId, {
+            timeMin: windowStart,
+            timeMax: windowEnd,
+          });
+        } else {
+          throw error;
+        }
+      }
+    }
+  } else {
+    result = await listGoogleCalendarEvents(accessToken, group.calendarId, {
       timeMin: windowStart,
       timeMax: windowEnd,
     });
-  } else {
-    try {
-      result = await listGoogleCalendarEvents(accessToken, connection.calendar_id, {
-        syncToken: connection.sync_token,
-      });
-    } catch (error) {
-      if (error instanceof GoogleApiError && error.status === 410) {
-        await db
-          .from('google_calendar_connections')
-          .update({ sync_token: null })
-          .eq('account_id', connection.account_id);
-        fullSync = true;
-        result = await listGoogleCalendarEvents(accessToken, connection.calendar_id, {
-          timeMin: windowStart,
-          timeMax: windowEnd,
-        });
-      } else {
-        throw error;
-      }
-    }
   }
 
-  if (fullSync) await clearImportedBlocks(db, connection.account_id);
-
-  // Google can return both the cancelled tombstone of a deleted event
-  // and a newly re-created event with the same id. Keep the live one;
-  // otherwise a tombstone would cancel an appointment that still exists.
+  // Google can return both the cancelled tombstone of a deleted event and a
+  // newly re-created event with the same id. Keep the live one.
   const eventsById = new Map<string, GoogleCalendarEvent>();
   for (const event of result.events) {
     if (!event?.id) continue;
@@ -651,17 +716,20 @@ async function pullGoogleCalendarChanges(
     }
   }
   const eventsToProcess = [...eventsById.values()];
-
+  const seenEventIds = new Set<string>();
+  const resourceIds = group.resources.map((resource) => resource.id);
   const appointmentByEventId = await loadAppointmentEventMap(
     db,
     connection.account_id,
     windowStart,
-    windowEnd
+    windowEnd,
+    resourceIds
   );
-  const blockMap = fullSync
-    ? new Map<string, ImportedBlock>()
-    : await loadImportedBlocks(db, connection.account_id);
-  const resource = await defaultResource(db, connection.account_id);
+  const blockMap = await loadImportedBlocks(
+    db,
+    connection.account_id,
+    resourceIds
+  );
 
   let blocksUpserted = 0;
   let blocksDeleted = 0;
@@ -670,12 +738,16 @@ async function pullGoogleCalendarChanges(
 
   for (const event of eventsToProcess) {
     if (!event?.id) continue;
+    seenEventIds.add(event.id);
     const appointment = appointmentByEventId.get(event.id);
     try {
       if (appointment) {
-        if (await deleteImportedBlock(db, connection.account_id, blockMap, event.id)) {
-          blocksDeleted++;
-        }
+        blocksDeleted += await deleteImportedBlocksForEvent(
+          db,
+          connection.account_id,
+          blockMap,
+          event.id
+        );
         if (appointment.google_sync_pending) continue;
 
         if (event.status === 'cancelled') {
@@ -692,19 +764,22 @@ async function pullGoogleCalendarChanges(
         }
 
         if (!isActiveAppointmentStatus(appointment.status)) continue;
+        const resource = group.resources.find(
+          (item) => item.id === appointment.resource_id
+        );
         const interval = eventInterval(
           event,
-          (await loadResource(db, connection.account_id, appointment.resource_id))
-            ?.timezone ?? DEFAULT_TIMEZONE
+          resource?.timezone ?? DEFAULT_TIMEZONE
         );
-        // All-day conversion would turn a timed appointment into a
-        // 24-hour block; leave the CRM appointment untouched in that case.
+        // All-day conversion would turn a timed appointment into a 24-hour
+        // block; leave the CRM appointment untouched in that case.
         if (!interval || interval.allDay) continue;
 
         if (
           interval.start !== new Date(appointment.starts_at).toISOString() ||
           interval.end !== new Date(appointment.ends_at).toISOString() ||
-          !appointment.google_event_id
+          !appointment.google_event_id ||
+          appointment.google_calendar_id !== group.calendarId
         ) {
           const { error } = await db
             .from('appointments')
@@ -712,6 +787,7 @@ async function pullGoogleCalendarChanges(
               starts_at: interval.start,
               ends_at: interval.end,
               google_event_id: appointment.google_event_id ?? event.id,
+              google_calendar_id: group.calendarId,
             })
             .eq('account_id', connection.account_id)
             .eq('id', appointment.id);
@@ -721,48 +797,50 @@ async function pullGoogleCalendarChanges(
         continue;
       }
 
-      if (event.status === 'cancelled') {
-        if (await deleteImportedBlock(db, connection.account_id, blockMap, event.id)) {
-          blocksDeleted++;
-        }
+      if (
+        event.status === 'cancelled' ||
+        event.transparency === 'transparent' ||
+        event.eventType === 'workingLocation'
+      ) {
+        blocksDeleted += await deleteImportedBlocksForEvent(
+          db,
+          connection.account_id,
+          blockMap,
+          event.id
+        );
         continue;
       }
-      if (event.transparency === 'transparent') {
-        if (await deleteImportedBlock(db, connection.account_id, blockMap, event.id)) {
-          blocksDeleted++;
+
+      let validResources = 0;
+      for (const resource of group.resources) {
+        const interval = eventInterval(event, resource.timezone);
+        if (!interval) continue;
+        if (
+          Date.parse(interval.end) <= Date.parse(windowStart) ||
+          Date.parse(interval.start) >= Date.parse(windowEnd)
+        ) {
+          continue;
         }
-        continue;
+        const outcome = await upsertImportedBlock(
+          db,
+          connection.account_id,
+          group.calendarId,
+          resource.id,
+          blockMap,
+          event,
+          interval
+        );
+        validResources++;
+        if (outcome !== 'unchanged') blocksUpserted++;
       }
-      if (event.eventType === 'workingLocation') {
-        if (await deleteImportedBlock(db, connection.account_id, blockMap, event.id)) {
-          blocksDeleted++;
-        }
-        continue;
+      if (validResources === 0) {
+        blocksDeleted += await deleteImportedBlocksForEvent(
+          db,
+          connection.account_id,
+          blockMap,
+          event.id
+        );
       }
-      if (!resource) continue;
-      const interval = eventInterval(event, resource.timezone);
-      if (!interval) {
-        if (await deleteImportedBlock(db, connection.account_id, blockMap, event.id)) {
-          blocksDeleted++;
-        }
-        continue;
-      }
-      if (Date.parse(interval.end) <= Date.parse(windowStart) || Date.parse(interval.start) >= Date.parse(windowEnd)) {
-        if (await deleteImportedBlock(db, connection.account_id, blockMap, event.id)) {
-          blocksDeleted++;
-        }
-        continue;
-      }
-      const outcome = await upsertImportedBlock(
-        db,
-        connection.account_id,
-        connection,
-        resource.id,
-        blockMap,
-        event,
-        interval
-      );
-      if (outcome !== 'unchanged') blocksUpserted++;
     } catch (error) {
       const message =
         error instanceof Error ? error.message : 'Error procesando un evento de Google';
@@ -771,17 +849,64 @@ async function pullGoogleCalendarChanges(
     }
   }
 
-  const patch: Record<string, unknown> = {
-    last_sync_at: new Date().toISOString(),
-    last_error: errors.length > 0 ? `${errors.length} evento(s) con error` : null,
-  };
-  if (result.nextSyncToken) patch.sync_token = result.nextSyncToken;
-  const { error: updateError } = await db
-    .from('google_calendar_connections')
-    .update(patch)
-    .eq('account_id', connection.account_id);
-  if (updateError) {
-    throw new Error(`No se pudo guardar el sync token de Google: ${updateError.message}`);
+  if (fullSync) {
+    // A full scan can prove that an appointment's event is gone. Skip rows
+    // with pending CRM changes to avoid cancelling work that is still being
+    // pushed.
+    const seenAppointments = new Set<string>();
+    for (const appointment of appointmentByEventId.values()) {
+      if (seenAppointments.has(appointment.id)) continue;
+      seenAppointments.add(appointment.id);
+      if (!appointment.google_event_id) continue;
+      if (appointment.google_sync_pending) continue;
+      if (!isActiveAppointmentStatus(appointment.status)) continue;
+      if (
+        Date.parse(appointment.starts_at) < Date.parse(windowStart) ||
+        Date.parse(appointment.starts_at) >= Date.parse(windowEnd)
+      ) {
+        continue;
+      }
+      if (seenEventIds.has(appointment.google_event_id)) continue;
+      const { error } = await db
+        .from('appointments')
+        .update({
+          status: 'cancelled',
+          google_sync_pending: false,
+          google_event_id: null,
+          google_calendar_id: null,
+        })
+        .eq('account_id', connection.account_id)
+        .eq('id', appointment.id);
+      if (error) {
+        errors.push(`${appointment.id}: ${error.message.slice(0, 160)}`);
+      } else {
+        appointmentsUpdated++;
+      }
+    }
+
+    // Blocks for events that disappeared from the calendar must not keep
+    // blocking the resources forever.
+    for (const [key, block] of [...blockMap.entries()]) {
+      if (seenEventIds.has(block.google_event_id)) continue;
+      if (await deleteImportedBlockEntry(db, connection.account_id, blockMap, key)) {
+        blocksDeleted++;
+      }
+    }
+  }
+
+  if (useSyncToken) {
+    const patch: Record<string, unknown> = {
+      last_sync_at: new Date().toISOString(),
+      last_error: errors.length > 0 ? `${errors.length} evento(s) con error` : null,
+    };
+    if (result.nextSyncToken) patch.sync_token = result.nextSyncToken;
+    const { error } = await db
+      .from('google_calendar_connections')
+      .update(patch)
+      .eq('account_id', connection.account_id);
+    if (error) {
+      throw new Error(`No se pudo guardar el sync token de Google: ${error.message}`);
+    }
   }
 
   return {
@@ -879,13 +1004,46 @@ export async function syncGoogleAccount(
     if (!connection) {
       return { ...summary, skipped: true, reason: 'not_connected' };
     }
-    const pull = await pullGoogleCalendarChanges(db, connection);
-    summary.pulled = pull.events;
-    summary.fullSync = pull.fullSync;
-    summary.blocksUpserted = pull.blocksUpserted;
-    summary.blocksDeleted = pull.blocksDeleted;
-    summary.appointmentsUpdated = pull.appointmentsUpdated;
-    summary.errors = pull.errors;
+
+    const resources = await loadResources(db, accountId);
+    const groups = groupResourcesByCalendar(
+      resources,
+      connection.calendar_id
+    );
+    for (const group of groups) {
+      try {
+        const pull = await pullCalendarGroup(
+          db,
+          connection,
+          group,
+          group.isDefault
+        );
+        if (group.isDefault) summary.fullSync = pull.fullSync;
+        summary.pulled += pull.events;
+        summary.blocksUpserted += pull.blocksUpserted;
+        summary.blocksDeleted += pull.blocksDeleted;
+        summary.appointmentsUpdated += pull.appointmentsUpdated;
+        summary.errors.push(...pull.errors);
+      } catch (error) {
+        if (group.isDefault) throw error;
+        summary.errors.push(
+          `${group.calendarId}: ${
+            error instanceof Error
+              ? error.message
+              : 'Error sincronizando Google Calendar'
+          }`
+        );
+      }
+    }
+
+    if (summary.errors.length > 0) {
+      await db
+        .from('google_calendar_connections')
+        .update({
+          last_error: `${summary.errors.length} evento(s) con error`,
+        })
+        .eq('account_id', accountId);
+    }
     return summary;
   } catch (error) {
     await recordSyncFailure(db, accountId, error);
@@ -987,22 +1145,37 @@ export async function switchGoogleCalendar(
     };
   }
 
-  const oldCalendarId = connection.calendar_id;
-  const fromIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { data: capturedRows, error: captureError } = await db
-    .from('appointments')
-    .select('id, google_event_id')
-    .eq('account_id', accountId)
-    .not('google_event_id', 'is', null)
-    .in('status', ['scheduled', 'rescheduled'])
-    .gte('starts_at', fromIso);
-  if (captureError) {
+  const resources = await loadResources(db, accountId);
+  if (resources.some((resource) => resource.google_calendar_id === chosen.id)) {
     throw new GoogleCalendarSwitchError(
-      `No se pudieron leer las citas a migrar: ${captureError.message}`,
-      500
+      'Ese calendario ya está asignado a un recurso. Quita la asignación del recurso antes de usarlo como calendario predeterminado.',
+      400
     );
   }
-  const toMigrate = (capturedRows ?? []) as { id: string; google_event_id: string }[];
+  const defaultResourceIds = resources
+    .filter((resource) => resource.google_calendar_id === null)
+    .map((resource) => resource.id);
+
+  const oldCalendarId = connection.calendar_id;
+  const fromIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  let toMigrate: { id: string; google_event_id: string }[] = [];
+  if (defaultResourceIds.length > 0) {
+    const { data: capturedRows, error: captureError } = await db
+      .from('appointments')
+      .select('id, google_event_id')
+      .eq('account_id', accountId)
+      .not('google_event_id', 'is', null)
+      .in('status', ['scheduled', 'rescheduled'])
+      .in('resource_id', defaultResourceIds)
+      .gte('starts_at', fromIso);
+    if (captureError) {
+      throw new GoogleCalendarSwitchError(
+        `No se pudieron leer las citas a migrar: ${captureError.message}`,
+        500
+      );
+    }
+    toMigrate = (capturedRows ?? []) as { id: string; google_event_id: string }[];
+  }
   const migrations = toMigrate.map((row) => ({
     id: row.id,
     old_event_id: row.google_event_id,
@@ -1027,22 +1200,13 @@ export async function switchGoogleCalendar(
   }
 
   const errors: string[] = [];
-  try {
-    await clearImportedBlocks(db, accountId);
-  } catch (error) {
-    errors.push(
-      error instanceof Error
-        ? error.message
-        : 'No se pudieron limpiar los bloqueos importados.'
-    );
-  }
-
   let resetOk = true;
   for (const migration of migrations) {
     const { error: resetError } = await db
       .from('appointments')
       .update({
         google_event_id: migration.new_event_id,
+        google_calendar_id: chosen.id,
         google_sync_pending: true,
       })
       .eq('account_id', accountId)

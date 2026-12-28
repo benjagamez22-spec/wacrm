@@ -45,6 +45,15 @@ interface AgendaResourceRow {
   slot_step_min: number;
   min_notice_min: number;
   is_active: boolean;
+  google_calendar_id: string | null;
+}
+
+interface GoogleCalendarOption {
+  id: string;
+  summary: string;
+  primary: boolean;
+  access_role: string | null;
+  timezone: string | null;
 }
 
 interface AgendaServiceRow {
@@ -218,14 +227,25 @@ function ResourceForm({
   canEdit,
   onDone,
   onCancel,
+  googleCalendars,
+  googleDefaultCalendarId,
+  googleConnected,
+  googleCalendarsLoading,
+  allResources,
 }: {
   resource: AgendaResourceRow | null;
   accountId: string;
   canEdit: boolean;
   onDone: () => void;
   onCancel?: () => void;
+  googleCalendars: GoogleCalendarOption[];
+  googleDefaultCalendarId: string | null;
+  googleConnected: boolean;
+  googleCalendarsLoading: boolean;
+  allResources: AgendaResourceRow[];
 }) {
   const t = useTranslations("Settings.agenda");
+  const googleT = useTranslations("Agenda.google");
   const supabase = useMemo(() => createClient(), []);
   const isNew = !resource;
   const uid = resource?.id ?? "new-resource";
@@ -242,10 +262,40 @@ function ResourceForm({
   const [slotStep, setSlotStep] = useState(resource?.slot_step_min ?? 30);
   const [minNotice, setMinNotice] = useState(resource?.min_notice_min ?? 60);
   const [active, setActive] = useState(resource?.is_active ?? true);
+  const [googleCalendarId, setGoogleCalendarId] = useState(
+    resource?.google_calendar_id ?? "",
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const disabled = saving || !canEdit;
+  const defaultCalendarId =
+    googleDefaultCalendarId === "primary"
+      ? (googleCalendars.find((calendar) => calendar.primary)?.id ??
+        "primary")
+      : googleDefaultCalendarId;
+  const usedByOtherResources = new Set(
+    allResources
+      .filter(
+        (item) =>
+          item.id !== resource?.id &&
+          Boolean(item.google_calendar_id),
+      )
+      .map((item) => item.google_calendar_id as string),
+  );
+  const availableGoogleCalendars = googleCalendars.filter(
+    (calendar) =>
+      calendar.id !== defaultCalendarId &&
+      !usedByOtherResources.has(calendar.id),
+  );
+  const currentGoogleCalendar = googleCalendars.find(
+    (calendar) => calendar.id === googleCalendarId,
+  );
+  const showCurrentGoogleCalendar =
+    Boolean(googleCalendarId) &&
+    !availableGoogleCalendars.some(
+      (calendar) => calendar.id === googleCalendarId,
+    );
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -283,6 +333,9 @@ function ResourceForm({
 
     setSaving(true);
     try {
+      const previousCalendarId = resource?.google_calendar_id ?? null;
+      const nextCalendarId = googleCalendarId.trim() || null;
+      const calendarChanged = previousCalendarId !== nextCalendarId;
       const payload = {
         name: trimmedName,
         timezone,
@@ -290,6 +343,7 @@ function ResourceForm({
         slot_step_min: slotStep,
         min_notice_min: minNotice,
         is_active: active,
+        google_calendar_id: nextCalendarId,
       };
       const query = resource
         ? supabase
@@ -303,15 +357,24 @@ function ResourceForm({
       const { error: saveError } = await query;
       if (saveError) {
         setError(
-          saveError.code === "23505"
-            ? t("resourceDuplicate")
-            : saveError.code === "23514"
-              ? t("resourceInvalid")
-              : t("resourceSaveError"),
+          saveError.message.includes("resource_calendar_is_default")
+            ? t("resourceCalendarDefault")
+            : saveError.message.includes("resource_calendar_in_use")
+              ? t("resourceCalendarInUse")
+              : saveError.code === "23505"
+                ? t("resourceDuplicate")
+                : saveError.code === "23514"
+                  ? t("resourceInvalid")
+                  : t("resourceSaveError"),
         );
         return;
       }
       toast.success(t("resourceSaved"));
+      if (resource && calendarChanged && googleConnected) {
+        void fetch("/api/integrations/google-calendar/sync", {
+          method: "POST",
+        }).catch(() => null);
+      }
       onDone();
     } finally {
       setSaving(false);
@@ -374,6 +437,42 @@ function ResourceForm({
       </div>
 
       <p className="text-xs text-muted-foreground">{t("timezoneHint")}</p>
+
+      {canEdit ? (
+        <div className="space-y-2">
+          <Label
+            htmlFor={`${uid}-google-calendar`}
+            className="text-foreground"
+          >
+            {t("googleCalendar")}
+          </Label>
+          <select
+            id={`${uid}-google-calendar`}
+            value={googleCalendarId}
+            onChange={(e) => setGoogleCalendarId(e.target.value)}
+            disabled={disabled || googleCalendarsLoading}
+            className={selectClass}
+          >
+            <option value="">{t("googleCalendarDefault")}</option>
+            {availableGoogleCalendars.map((calendar) => (
+              <option key={calendar.id} value={calendar.id}>
+                {calendar.summary}
+                {calendar.primary ? ` ${googleT("primarySuffix")}` : ""}
+              </option>
+            ))}
+            {showCurrentGoogleCalendar ? (
+              <option value={googleCalendarId}>
+                {currentGoogleCalendar?.summary ?? googleCalendarId}
+              </option>
+            ) : null}
+          </select>
+          <p className="text-xs text-muted-foreground">
+            {googleConnected
+              ? t("googleCalendarHint")
+              : t("googleCalendarNotConnected")}
+          </p>
+        </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
@@ -884,6 +983,10 @@ export function AgendaSettings() {
   const [addingResource, setAddingResource] = useState(false);
   const [addingService, setAddingService] = useState(false);
   const [addingBlock, setAddingBlock] = useState(false);
+  const [googleCalendars, setGoogleCalendars] = useState<GoogleCalendarOption[]>([]);
+  const [googleDefaultCalendarId, setGoogleDefaultCalendarId] = useState<string | null>(null);
+  const [googleConnected, setGoogleConnected] = useState(false);
+  const [googleCalendarsLoading, setGoogleCalendarsLoading] = useState(false);
 
   const load = useCallback(
     async (silent = false) => {
@@ -931,6 +1034,48 @@ export function AgendaSettings() {
   const reload = useCallback(() => {
     void load(true);
   }, [load]);
+
+  const loadGoogleCalendars = useCallback(async () => {
+    if (!accountId || !canEditSettings) return;
+    setGoogleCalendarsLoading(true);
+    try {
+      const statusRes = await fetch("/api/integrations/google-calendar/status", {
+        cache: "no-store",
+      });
+      const statusJson = (await statusRes.json().catch(() => null)) as
+        | { data?: { connected?: boolean; calendar_id?: string | null } }
+        | null;
+      const connected = Boolean(statusJson?.data?.connected);
+      setGoogleConnected(connected);
+      setGoogleDefaultCalendarId(statusJson?.data?.calendar_id ?? null);
+      if (!connected) {
+        setGoogleCalendars([]);
+        return;
+      }
+      const calendarsRes = await fetch(
+        "/api/integrations/google-calendar/calendars",
+        { cache: "no-store" },
+      );
+      const calendarsJson = (await calendarsRes.json().catch(() => null)) as
+        | { data?: { calendars?: GoogleCalendarOption[] } }
+        | null;
+      if (calendarsRes.ok) {
+        setGoogleCalendars(calendarsJson?.data?.calendars ?? []);
+      } else {
+        setGoogleCalendars([]);
+      }
+    } catch {
+      setGoogleConnected(false);
+      setGoogleDefaultCalendarId(null);
+      setGoogleCalendars([]);
+    } finally {
+      setGoogleCalendarsLoading(false);
+    }
+  }, [accountId, canEditSettings]);
+
+  useEffect(() => {
+    void loadGoogleCalendars();
+  }, [loadGoogleCalendars]);
 
   const canEdit = canEditSettings && !!accountId;
   const resourceMap = useMemo(
@@ -1048,6 +1193,11 @@ export function AgendaSettings() {
                         accountId={accountId}
                         canEdit={canEdit}
                         onDone={reload}
+                        googleCalendars={googleCalendars}
+                        googleDefaultCalendarId={googleDefaultCalendarId}
+                        googleConnected={googleConnected}
+                        googleCalendarsLoading={googleCalendarsLoading}
+                        allResources={resources}
                       />
                     </div>
                   </details>
@@ -1067,6 +1217,11 @@ export function AgendaSettings() {
                       reload();
                     }}
                     onCancel={() => setAddingResource(false)}
+                    googleCalendars={googleCalendars}
+                    googleDefaultCalendarId={googleDefaultCalendarId}
+                    googleConnected={googleConnected}
+                    googleCalendarsLoading={googleCalendarsLoading}
+                    allResources={resources}
                   />
                 </CardContent>
               </Card>
