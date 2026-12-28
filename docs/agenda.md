@@ -13,6 +13,7 @@ La restricción `ex_appointments_no_overlap` (índice de exclusión con `btree_g
 ## Configuración (Configuración → Agenda)
 
 - **Consultorios y doctores:** nombre, zona horaria, activo, intervalo de citas, aviso mínimo y horarios por día (varios tramos por día). Los formularios se abren desde cada recurso.
+- **Calendario de Google por recurso:** cada recurso puede elegir un calendario propio; si no, usa el predeterminado de la cuenta. Un calendario propio es exclusivo y no puede ser el predeterminado actual. Detalle en `docs/google-calendar.md`.
 - **Servicios:** nombre, duración (5–480 min) y activo; se pueden añadir, editar y eliminar.
 - **Bloqueos:** alta y borrado de bloqueos manuales para un recurso. Los bloqueos importados de Google Calendar se muestran con insignia y no se borran desde aquí.
 - Las escrituras usan el cliente de Supabase del navegador y las policies RLS de la cuenta (recursos/servicios: admin; bloqueos: agent). Los formularios se deshabilitan si el usuario no tiene permiso de administración (`canEditSettings`); en Ajustes la edición queda, en la práctica, para owner/admin.
@@ -68,14 +69,14 @@ Para reagendado, `POST /api/agenda/availability` recibe `{ "appointmentId": "uui
 ## Verificación
 
 - `npm run typecheck`: limpio.
-- Suite completa: 737/742; las 5 fallas son preexistentes (`date-utils` y `whatsapp/send`).
+- Suite completa: 740/745; las 5 fallas son preexistentes (`date-utils` y `whatsapp/send`).
 - Ajustes → Agenda (E2E real): alta y borrado de un servicio, un bloqueo y un consultorio temporal; cleanup 0. Captura: `ui-check/agenda-settings.png`.
 - Alta manual (E2E real): contacto de prueba, `2027-01-15 16:00` en `America/Mexico_City`; respuesta 201 con `created_by: operator`; cita visible. El mismo flujo reagendó a las 16:30 (PATCH 200); se limpiaron las dos filas y se eliminó el evento de Google. No quedaron citas, bloqueos, servicios ni consultorios de prueba.
 - Cancelación manual (E2E real): cita temporal `2027-01-15 16:00` creada desde la Agenda y cancelada con el botón **Cancelar** y el diálogo de confirmación; `POST /api/agenda/appointments/{id}/cancel` respondió 200 con estado `cancelled`; el evento de Google se eliminó (`google_event_id: null`, `google_sync_pending: false`), la fila desapareció de la Agenda y el cleanup borró la cita temporal. No quedaron datos de la prueba.
+- Calendario de Google por recurso (E2E real): recurso y calendario temporales; la cita se creó solo en el calendario del recurso, un cambio de horario hecho en Google se jaló al CRM, el PATCH para usar ese calendario como predeterminado respondió 400, el recurso volvió al predeterminado (moviendo la cita y borrando el evento anterior) y la cancelación eliminó el evento. Cleanup total; los triggers de calendario duplicado/predeterminado y el índice de bloqueos por recurso se verificaron en SQL.
 - Capturas: `ui-check/manual-appointment-dialog.png`, `ui-check/manual-appointment-created.png`, `ui-check/manual-appointment-rescheduled.png`, `ui-check/manual-appointment-cancel-dialog.png` y `ui-check/manual-appointment-cancelled.png`.
 - Google Calendar (27-dic): la descripción del evento usa texto neutral (`Cita confirmada.` + notas + aviso de actualización) y no incluye nombres internos. Se re-sincronizó la cita de Julio y se auditaron 77 eventos del calendario conectado, con 0 descripciones que mencionaran `wacrm`.
 
 ## Pendientes
 
-- Un calendario de Google por recurso (hoy la conexión es por cuenta).
 - Convertir eventos externos de Google en citas requiere definir reglas de contacto/nombre/teléfono.
