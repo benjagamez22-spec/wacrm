@@ -59,6 +59,12 @@ Para reagendado, `POST /api/agenda/availability` recibe `{ "appointmentId": "uui
 - `PATCH /api/agenda/appointments/{id}` ejecuta `rescheduleManualAppointment`: valida el nuevo hueco (excluyendo la cita actual), cancela la vieja y crea la nueva `rescheduled` en una transacción con la RPC `agenda_reschedule_appointment`.
 - Conserva contacto, recurso, servicio, duración y notas; `created_by = 'operator'`; sincroniza ambos registros con Google Calendar.
 
+## Cancelación manual
+
+- Botón **Cancelar** en cada cita activa de la Agenda (misma condición de agente que alta/reagendado).
+- Pide confirmación: la cita queda en historial con estado `cancelled`, libera el horario y sincroniza la eliminación del evento de Google Calendar.
+- `POST /api/agenda/appointments/{id}/cancel` (`requireRole("agent")`) ejecuta `cancelAppointment` y responde `{ appointment }`.
+
 ## Verificación
 
 - `npm run typecheck`: limpio.
@@ -70,6 +76,5 @@ Para reagendado, `POST /api/agenda/availability` recibe `{ "appointmentId": "uui
 
 ## Pendientes
 
-- Cancelar una cita desde el panel (la API v1 y `cancelAppointment` ya lo permiten).
 - Un calendario de Google por recurso (hoy la conexión es por cuenta).
 - Convertir eventos externos de Google en citas requiere definir reglas de contacto/nombre/teléfono.

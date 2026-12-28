@@ -2026,7 +2026,17 @@
       "cancel": "Cancel",
       "invalidSlot": "Select an available time."
     },
-    "rescheduleButton": "Reschedule"
+    "rescheduleButton": "Reschedule",
+    "cancel": {
+      "button": "Cancel",
+      "title": "Cancel appointment",
+      "description": "This can't be undone. The time slot will be freed and the Google Calendar event removed if it's synced.",
+      "keep": "Keep appointment",
+      "confirm": "Cancel appointment",
+      "cancelling": "Cancelling…",
+      "saved": "Appointment cancelled.",
+      "saveError": "Couldn't cancel the appointment."
+    }
   },
   "Agents": {
     "page": {

@@ -2026,7 +2026,17 @@
       "cancel": "Cancelar",
       "invalidSlot": "Selecciona una hora disponible."
     },
-    "rescheduleButton": "Reagendar"
+    "rescheduleButton": "Reagendar",
+    "cancel": {
+      "button": "Cancelar",
+      "title": "Cancelar cita",
+      "description": "Esta acción no se puede deshacer. Se liberará el horario y se eliminará el evento de Google Calendar si está sincronizada.",
+      "keep": "Conservar cita",
+      "confirm": "Cancelar cita",
+      "cancelling": "Cancelando…",
+      "saved": "Cita cancelada.",
+      "saveError": "No se pudo cancelar la cita."
+    }
   },
   "Agents": {
     "page": {

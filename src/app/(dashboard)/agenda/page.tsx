@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { useCan } from "@/hooks/use-can";
 import { CreateAppointmentDialog } from "@/components/agenda/create-appointment-dialog";
+import { CancelAppointmentDialog } from "@/components/agenda/cancel-appointment-dialog";
 import { RescheduleAppointmentDialog } from "@/components/agenda/reschedule-appointment-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import {
   Loader2,
   Plus,
   RefreshCw,
+  XCircle,
 } from "lucide-react";
 import {
   DEFAULT_TIMEZONE,
@@ -97,6 +99,7 @@ export default function AgendaPage() {
   const canCreate = useCan("send-messages");
   const [createOpen, setCreateOpen] = useState(false);
   const [rescheduleTarget, setRescheduleTarget] = useState<AppointmentRow | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<AppointmentRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [appointments, setAppointments] = useState<AppointmentRow[]>([]);
@@ -742,14 +745,24 @@ export default function AgendaPage() {
                             : t("statusScheduled")}
                         </Badge>
                         {canCreate ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setRescheduleTarget(appointment)}
-                          >
-                            <CalendarClock />
-                            {t("rescheduleButton")}
-                          </Button>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setRescheduleTarget(appointment)}
+                            >
+                              <CalendarClock />
+                              {t("rescheduleButton")}
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => setCancelTarget(appointment)}
+                            >
+                              <XCircle />
+                              {t("cancel.button")}
+                            </Button>
+                          </div>
                         ) : null}
                       </div>
                     );
@@ -783,6 +796,24 @@ export default function AgendaPage() {
             null
           }
           onClose={() => setRescheduleTarget(null)}
+          onDone={() => {
+            void load();
+          }}
+        />
+      ) : null}
+
+      {canCreate && cancelTarget ? (
+        <CancelAppointmentDialog
+          appointment={cancelTarget}
+          resource={
+            resources.find((r) => r.id === cancelTarget.resource_id) ?? null
+          }
+          contactName={
+            contacts[cancelTarget.contact_id]?.name ??
+            contacts[cancelTarget.contact_id]?.phone ??
+            null
+          }
+          onClose={() => setCancelTarget(null)}
           onDone={() => {
             void load();
           }}
