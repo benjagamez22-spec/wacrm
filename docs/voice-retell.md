@@ -143,16 +143,39 @@ aceptación del 23-dic conserva su resumen histórico en inglés.
   `call_126bcc5e195e8ed3e3d63736a7e` no se modificó.
 - Pruebas de post-llamada 2/2; suite completa 747/752 (5 fallas
   preexistentes).
+- Llamada de prueba en el CRM (E2E real con micrófono simulado): API 200,
+  conexión `gateway`, estado **En llamada**, cierre desde el diálogo,
+  análisis en Retell y fila en wacrm con contacto, conversación y resumen;
+  limpieza a 6 pacientes / 6 citas / 0 llamadas. Se eliminaron además dos
+  llamadas de spike que habían quedado en la cuenta demo.
 
 ## Probar sin número
 
-Retell permite llamadas de prueba desde el navegador (Web Call). En una
-llamada web no hay `from_number`; el prompt pide el teléfono al llamante
-y las herramientas lo reciben en `args.phone`. Con ese teléfono, la
-conversación queda en la bandeja en el canal `voice` y el resumen en la
-ficha del paciente (no en una ficha sintética). Si la llamada termina
-sin que el agente haya conocido el teléfono, se crea la ficha
-`Llamada web`.
+`Configuración → Voz → Llamada de prueba` inicia una llamada web desde el
+propio CRM, sin abrir la consola del proveedor. En una llamada web no hay
+`from_number`; el prompt pide el teléfono al llamante y las herramientas
+lo reciben en `args.phone`. Con ese teléfono, la conversación queda en la
+bandeja en el canal `voice` y el resumen en la ficha del paciente (no en
+una ficha sintética). Si la llamada termina sin que el agente haya
+conocido el teléfono, se crea la ficha `Llamada web`.
+
+### Llamada de prueba en el CRM
+
+- `POST /api/voice/agent/web-call` (solo admin) crea una web call v3 con el
+  agente publicado de la cuenta; la API key nunca sale del servidor y se
+  limita a 5 llamadas por minuto por usuario.
+- El navegador se conecta con `retell-client-js-sdk@3.0.5`
+  (`RetellWebClient`, adapter legado para llamadas v3 creadas en el
+  servidor) usando `callId`, `access_token`, `transport` e `iceServers`.
+- El diálogo de `Llamada de prueba` muestra agente/clínica, estado,
+  temporizador y cierre; no muestra el nombre del proveedor. Al terminar,
+  el webhook normal crea/actualiza la conversación y el resumen.
+- Como la llamada usa un micrófono real del navegador y crea datos reales
+  en el CRM, conviene usar un número de prueba; si no se da teléfono, la
+  ficha sintética se borra al limpiar la demo.
+- Archivos: `src/app/api/voice/agent/web-call/route.ts`,
+  `src/components/settings/voice-test-call.tsx`,
+  `src/components/settings/voice-settings.tsx`.
 
 ## Ajustes de Voz en el panel
 

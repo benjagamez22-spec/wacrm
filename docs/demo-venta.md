@@ -37,13 +37,14 @@ una fecha futura.
 2. Confirmar que el título del navegador diga `Clínica Vital · CRM` y que el
    favicon muestre la `C`; después, que **Agenda** tenga las seis citas de
    enero y **Configuración → Agenda** los tres servicios.
-3. Abrir la consola del proveedor de voz, seleccionar el agente **Camila**
-   (no el agente `Sofía` de la cuenta principal) y preparar una **Web
-   Call**.
-4. Comprobar micrófono, altavoces y grabación de pantalla. No se necesita
-   número telefónico para la demo.
-5. Tener abiertas dos ventanas: la llamada y el CRM. Para la grabación se
-   puede mostrar solamente el CRM y superponer el audio de la llamada.
+3. Abrir **Configuración → Voz**. Con el agente activo, pulsar **Llamada
+   de prueba**; el diálogo muestra el agente `Camila` y la clínica. No se
+   usa la consola del proveedor.
+4. Comprobar micrófono y grabación de pantalla. No se necesita número
+   telefónico para la demo.
+5. En el diálogo, pulsar **Iniciar llamada**, permitir el micrófono y
+   hablar según el guion. Al colgar, pulsar **Terminar llamada** y esperar
+   a que el diálogo indique que la llamada terminó.
 
 ## Guion de la llamada
 
@@ -100,9 +101,9 @@ en otro proveedor.
 | Tiempo | Toma |
 |---|---|
 | 0:00–0:15 | Entrar como Dra. Valeria Ortiz y mostrar **Agenda** con seis citas de consultorio. |
-| 0:15–0:30 | Mostrar que el asistente puede atender llamadas y consultar la agenda real. Iniciar la llamada web. |
+| 0:15–0:30 | Mostrar que el asistente atiende llamadas y consulta la agenda real. Abrir **Configuración → Voz** e iniciar **Llamada de prueba**. |
 | 0:30–1:35 | Llamada: la paciente pide consulta general, Camila ofrece horarios reales y agenda. No mostrar paneles del proveedor ni nombres de herramientas. |
-| 1:35–1:55 | Volver al CRM y mostrar la cita nueva en **Agenda**. |
+| 1:35–1:55 | Cerrar el diálogo y mostrar la cita nueva en **Agenda**. |
 | 1:55–2:20 | Abrir la ficha de la paciente y mostrar el resumen en español y la transcripción en **Bandeja de entrada**. |
 | 2:20–2:45 | Cierre comercial: menos llamadas perdidas, agenda llenada sin fricción y contexto listo para la asistente. |
 

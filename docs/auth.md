@@ -5,7 +5,7 @@
 - **Site URL:** `https://crm.agencia737.com` (corregido desde `http://localhost:3000`).
 - **Redirect URLs (URI Allow List):** `https://crm.agencia737.com/**` y `http://localhost:3000/**`.
 - Sin esta configuración los enlaces de recuperación/confirmación que genera Supabase redirigían a `localhost:3000`, inaccesible desde el navegador del usuario.
-- Los correos de Supabase (confirmación, recuperación) siguen usando las plantillas y asuntos en inglés del proyecto; se pueden traducir en Supabase Dashboard → Authentication → Email Templates.
+- Los correos de Supabase (confirmación, recuperación) siguen usando las plantillas y asuntos en inglés del proyecto. El plan gratuito con el SMTP por defecto bloquea la edición de plantillas (`entitlement_required`): para traducirlas hace falta un plan de pago o configurar SMTP propio.
 
 ## Flujos
 
@@ -26,5 +26,5 @@
 
 ## Pendientes
 
-- Traducir los correos de confirmación/recuperación de Supabase.
+- Traducir los correos de confirmación/recuperación de Supabase; requiere plan de pago o SMTP propio (el plan gratuito con SMTP por defecto bloquea la edición de plantillas).
 - El canje PKCE completo con un correo real no se probó de extremo a extremo porque no hay acceso al buzón; la lógica del callback está cubierta por tests unitarios.
