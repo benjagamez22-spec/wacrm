@@ -16,11 +16,12 @@ necesitan agenda y llamadas sin perder citas.
 | Recurso | Dra. Valeria Ortiz, `America/Mexico_City` |
 | Horario | Lunes a viernes 09:00–18:00; sábado 09:00–14:00 |
 | Servicios | Consulta general (30 min), Consulta de seguimiento (20), Valoración inicial (40) |
-| Pacientes ficticios | 6 |
-| Citas ficticias | 6, del 12 al 16 de enero de 2027 |
+| Pacientes ficticios | 7: los 6 base y Laura Méndez, de la llamada grabada |
+| Citas ficticias | 7: las 6 base del 12 al 16 de enero de 2027 y Laura el 12 de enero a las 9:30 |
 | Agente de voz | `Camila`, español de México, resumen en español |
 | Google Calendar | No conectado en la demo; no es necesario para este guion |
 | Teléfono | La demo usa llamada web; aún no hay número telefónico asignado |
+| Video F4 | `f4-video/renders/f4-demo-clinica-vital.mp4` (2:28, llamada real con paciente simulada) |
 
 Las credenciales se guardan en el archivo privado
 `.wacrm-demo-login.txt` de la carpeta de trabajo, fuera del repo. No se
@@ -35,8 +36,9 @@ una fecha futura.
 
 1. Entrar a `https://crm.agencia737.com` con la titular demo.
 2. Confirmar que el título del navegador diga `Clínica Vital · CRM` y que el
-   favicon muestre la `C`; después, que **Agenda** tenga las seis citas de
-   enero y **Configuración → Agenda** los tres servicios.
+   favicon muestre la `C`; después, que **Agenda** tenga las seis citas base
+   de enero y la cita de Laura que dejó la grabación, y **Configuración →
+   Agenda** los tres servicios.
 3. Abrir **Configuración → Voz**. Con el agente activo, pulsar **Llamada
    de prueba**; el diálogo muestra el agente `Camila` y la clínica. No se
    usa la consola del proveedor.
@@ -47,6 +49,13 @@ una fecha futura.
    a que el diálogo indique que la llamada terminó.
 
 ## Guion de la llamada
+
+La grabación final de F4 usó una paciente simulada (voz TTS) y se conserva
+como ejemplo en la cuenta demo: Laura Méndez, `55 9990 0001`, cita el
+martes 12 de enero a las 9:30. Se inició desde **Configuración → Voz →
+Llamada de prueba** y el video entregado la etiqueta como **Demo ·
+paciente simulada**. Para una demo con voz humana el guion sirve igual;
+usa nombre y teléfono de prueba y limpia la ficha al repetir.
 
 La persona que graba usa un número que no esté en los contactos demo,
 por ejemplo un número ficticio con lada 55. La llamada crea la ficha
@@ -60,7 +69,8 @@ nueva del paciente y la cita real en la agenda.
 >
 > **Camila:** Claro, ¿tienes alguna fecha o día preferido?
 >
-> **Paciente:** ¿Me das el primer horario disponible, por favor?
+> **Paciente:** ¿Me das el primer horario disponible de la semana del 12 de
+> enero, por favor?
 >
 > **Camila** consulta la agenda y ofrece tres horarios reales.
 >
@@ -88,24 +98,32 @@ disponibilidad real de wacrm.
 3. **Bandeja de entrada:** la conversación de canal `voice` debe mostrar
    la transcripción y el enlace a la ficha.
 4. **Notificaciones:** revisar que el aviso de la llamada esté visible.
-5. Si se quiere repetir la demo, eliminar la cita y la ficha creadas
-   durante la llamada; los seis pacientes y las seis citas base deben
-   quedar intactos.
+5. La grabación final dejó la ficha y la cita de Laura; para repetir la
+   demo desde cero, eliminarlas y dejar los seis pacientes y las seis citas
+   base. El video ya grabado se conserva fuera del CRM.
 
 La llamada y el resumen se guardan en la misma cuenta. El resumen lo
 genera la configuración post-llamada del agente; no se traduce después
 en otro proveedor.
 
-## Guion del video (2–3 minutos)
+## Video F4 final (2:28)
+
+El video final está en `f4-video/renders/f4-demo-clinica-vital.mp4` (16:9,
+1080p, 30 fps). Abre directamente con la llamada real en pantalla y su
+audio; no tiene pre-roll de Agenda ni de ajustes. La estructura es:
 
 | Tiempo | Toma |
 |---|---|
-| 0:00–0:15 | Entrar como Dra. Valeria Ortiz y mostrar **Agenda** con seis citas de consultorio. |
-| 0:15–0:30 | Mostrar que el asistente atiende llamadas y consulta la agenda real. Abrir **Configuración → Voz** e iniciar **Llamada de prueba**. |
-| 0:30–1:35 | Llamada: la paciente pide consulta general, Camila ofrece horarios reales y agenda. No mostrar paneles del proveedor ni nombres de herramientas. |
-| 1:35–1:55 | Cerrar el diálogo y mostrar la cita nueva en **Agenda**. |
-| 1:55–2:20 | Abrir la ficha de la paciente y mostrar el resumen en español y la transcripción en **Bandeja de entrada**. |
-| 2:20–2:45 | Cierre comercial: menos llamadas perdidas, agenda llenada sin fricción y contexto listo para la asistente. |
+| 0:00–1:55 | Llamada real en pantalla. Título “Cada llamada puede ser una cita”, etiqueta “Demo · paciente simulada” y subtítulos con los turnos. Camila consulta la agenda, agenda la cita y confirma; no se muestran paneles del proveedor ni nombres de herramientas. |
+| 1:55–2:02 | **Agenda:** la cita nueva de Laura Méndez el 12 de enero a las 9:30, junto a las seis citas base. |
+| 2:02–2:10 | **Ficha:** la nota `Resumen automático de la llamada` en español. |
+| 2:10–2:15 | **Bandeja:** el hilo de voz y el resumen lateral. |
+| 2:15–2:19 | Claim: “Cada llamada, una cita”. |
+| 2:19–2:28 | Cierre 737 Agency con CTA “Agenda una demo”. |
+
+El video no menciona herramientas internas. La paciente es simulada y el
+propio video lo indica; si se quiere una versión con voz humana, se repite
+la llamada desde **Configuración → Voz → Llamada de prueba**.
 
 En el video no se deben mencionar `wacrm`, `Retell`, `Supabase`, `Meta`,
 `OpenAI`, `Anthropic` ni otros proveedores internos. WhatsApp y Google
@@ -130,10 +148,18 @@ nombrar.
 
 ## Estado de F4
 
-La cuenta demo, los datos ficticios y el agente están listos. La prueba
-de simulación del agente reservó una cita real contra la agenda demo y
-la limpieza dejó de nuevo 6 pacientes y 6 citas. **Falta grabar el video
-de la llamada y el resumen**; esa es la única pieza manual de F4.
+F4 completo. La llamada final se grabó desde el CRM con voz de paciente
+simulada y se conserva como ejemplo en la cuenta demo: Laura Méndez,
+cita el martes 12 de enero a las 9:30 y resumen en español. La cuenta
+queda con **7 pacientes, 7 citas y 1 llamada**; las seis citas base siguen
+intactas.
+
+El video final es `f4-video/renders/f4-demo-clinica-vital.mp4`: 2:28.5,
+1920×1080, 30 fps, 16.9 MB, H.264/AAC. HyperFrames `check` pasó con 0
+errores; se revisaron frames, cortes y hoja móvil. El audio se midió sobre
+el MP4: integrado −14.3 LUFS, true peak −1.3 dBTP y 0 clipping. La
+paciente simulada está etiquetada en la pieza y el cierre es 737 Agency
+con CTA “Agenda una demo”.
 
 Para repetir la demo se puede usar la cuenta `Clínica Vital`; no hace
 falta limpiar la cuenta principal. El guion de voz de la cuenta principal
