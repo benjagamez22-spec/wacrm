@@ -34,8 +34,9 @@ una fecha futura.
 ## Preparación
 
 1. Entrar a `https://crm.agencia737.com` con la titular demo.
-2. Confirmar en **Agenda** las seis citas de enero y en **Configuración
-   → Agenda** los tres servicios.
+2. Confirmar que el título del navegador diga `Clínica Vital · CRM` y que el
+   favicon muestre la `C`; después, que **Agenda** tenga las seis citas de
+   enero y **Configuración → Agenda** los tres servicios.
 3. Abrir la consola del proveedor de voz, seleccionar el agente **Camila**
    (no el agente `Sofía` de la cuenta principal) y preparar una **Web
    Call**.

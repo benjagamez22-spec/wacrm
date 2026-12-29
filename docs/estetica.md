@@ -15,7 +15,7 @@
 - **Instrument Sans** como familia de interfaz y títulos (`--font-instrument-sans`).
 - **Geist Mono** para horas, IDs y claves (`--font-geist-mono`, `preload: false`).
 - `next/font/google` mantiene el auto-hospedaje de las fuentes en el build; no hay petición a Google en runtime.
-- El título del navegador pasa a `737 Agency · CRM` y la descripción a español.
+- El título del navegador parte de `737 Agency · CRM`; en el panel sigue la marca de la cuenta (nombre/logo o monograma) y las páginas de acceso conservan 737 Agency.
 
 ### Contraste
 
@@ -34,7 +34,7 @@
 
 ## Verificación
 
-- `npm run typecheck` limpio; suite 742/747 (las 5 fallas preexistentes).
+- `npm run typecheck` limpio; suite 747/752 (las 5 fallas preexistentes).
 - Playwright en producción: `Instrument Sans` y "Instrument Sans Fallback" en `body` y títulos; `Geist Mono` y su fallback en `.font-mono`; `document.title` = `737 Agency · CRM`.
 - 16 vistas principales revisadas con Playwright en español; sin faltantes ni textos ingleses en los checks.
 - Capturas de referencia: `ui-check/es-dashboard.png`, `ui-check/es-agenda.png`, `ui-check/es-settings.png`, `ui-check/agenda-settings.png`, `ui-check/manual-appointment-rescheduled.png`.
@@ -44,5 +44,4 @@
 - Las descripciones de página siguen en 14 px; el rediseño no las subió a 16 px para no alterar la densidad existente.
 - El header fijo repite el título de la página y ambos compiten como cabecera; unificarlo requiere rediseñar el shell, no solo la tipografía.
 - Los labels de gráficos dentro de SVG pueden escalar con el contenedor; no se convirtieron a HTML superpuesto.
-- El título del navegador y el favicon ya no dicen `wacrm`, pero todavía no siguen dinámicamente el nombre/logo de cada cuenta.
 - No se creó `PRODUCT.md`/`DESIGN.md`; la afinidad de marca se infirió del código y de la marca 737 Agency.

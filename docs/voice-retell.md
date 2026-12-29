@@ -141,7 +141,7 @@ aceptación del 23-dic conserva su resumen histórico en inglés.
 - Reanálisis de una llamada de prueba: el resumen pasó de inglés a
   español (`El agente saludó al usuario...`). La llamada real
   `call_126bcc5e195e8ed3e3d63736a7e` no se modificó.
-- Pruebas de post-llamada 2/2; suite completa 742/747 (5 fallas
+- Pruebas de post-llamada 2/2; suite completa 747/752 (5 fallas
   preexistentes).
 
 ## Probar sin número

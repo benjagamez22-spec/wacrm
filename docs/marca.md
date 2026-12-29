@@ -17,6 +17,24 @@ Cada cuenta puede mostrar su propio nombre y logo en la parte superior del sideb
 
 El chip de rol se mantiene en la parte inferior del sidebar. El texto genérico `Plantilla de CRM para WhatsApp` ya no se muestra.
 
+## Título del navegador y favicon
+
+El panel genera sus metadatos en el servidor con la misma marca del sidebar
+(`src/app/(dashboard)/layout.tsx` + `src/lib/brand/account-document.ts`):
+
+- **Título:** `Marca · CRM`. La marca es el nombre de la cuenta cuando tiene
+  logo o un nombre propio distinto al del usuario; si es una cuenta personal
+  sin logo, queda `737 Agency · CRM`. Las páginas de acceso mantienen
+  `737 Agency · CRM`.
+- **Favicon:** `logo_url` si la cuenta tiene logo; si no, un monograma SVG
+  con la inicial de la cuenta cuando el nombre es propio; si es personal,
+  el icono base `/icon`.
+- El layout del panel es dinámico porque lee la cuenta y el perfil en cada
+  petición. `getCurrentAccount` incluye `profileName` para que la decisión
+  coincida con el sidebar.
+- El título y el favicon se mantienen al navegar dentro del panel y al
+  recargar; no se manejan desde el cliente.
+
 ## API y autenticación
 
 - `PATCH /api/account` acepta `name` y/o `logo_url`; requiere rol admin+. `logo_url` admite `null` para quitar el logo y valida que sea http(s).
@@ -27,7 +45,7 @@ El chip de rol se mantiene en la parte inferior del sidebar. El texto genérico 
 
 Prueba real en producción con Playwright: subir un logo temporal, cambiar el nombre a `Clínica Prueba`, comprobar el sidebar, quitar el logo, comprobar el monograma y restaurar el fallback `737 Agency`. Al terminar, la cuenta quedó con su nombre original (`Miguel Medina`) y `logo_url=null`; los dos objetos temporales del bucket se eliminaron.
 
-El título del navegador ya es `737 Agency · CRM`, pero todavía no sigue el nombre/logo de la cuenta; el favicon sigue estático. Queda pendiente hacerlos dinámicos por cuenta.
+El título y el favicon del panel siguen la marca de la cuenta: `Clínica Vital` muestra `Clínica Vital · CRM` con un monograma `C`, y `Miguel Medina` conserva `737 Agency · CRM` con `/icon`. Se verificó al navegar y recargar. También se puso un logo temporal a la cuenta demo: el favicon lo tomó y al retirarlo volvió al monograma. Pruebas de marca/contexto: 11/11; suite 747/752. Decisión D-027.
 
 ## Regla de marca blanca
 

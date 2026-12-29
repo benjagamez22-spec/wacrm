@@ -1,4 +1,4 @@
-﻿# LocalizaciÃ³n de la interfaz
+# LocalizaciÃ³n de la interfaz
 
 ## Locale activo
 
@@ -32,7 +32,6 @@
 - Los correos de confirmaciÃ³n y recuperaciÃ³n de Supabase dependen de las plantillas del panel de Supabase y pueden llegar en inglÃ©s.
 - Quedan toasts, errores y textos hardcodeados en el compositor de la bandeja (IA, grabaciÃ³n, subida), el hilo de mensajes, la configuraciÃ³n de WhatsApp, miembros/invitaciones, la ficha de contacto y algunos formularios de Flujos.
 - Algunos `aria-label`, placeholders y textos de estado siguen en inglÃ©s en formularios y controles.
-- El tÃ­tulo del navegador ya es `737 Agency Â· CRM`, pero todavÃ­a no sigue el nombre/logo de la cuenta; el favicon sigue estÃ¡tico.
 - El catÃ¡logo coreano no estÃ¡ traducido para las funciones nuevas; usa respaldo en inglÃ©s.
 
 ## CÃ³mo aÃ±adir texto
