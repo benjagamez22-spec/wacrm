@@ -169,5 +169,3 @@ timezone del agente sigue el de la agenda.
   el RFC) y atarlo al agente con `agent_version: "latest_published"`.
 - Falta el número real para activar la transferencia a recepción; la
   herramienta ya se agrega cuando existe `transfer_number`.
-- Limpieza de los contactos/conversaciones de prueba de F1/F2 antes de
-  armar la cuenta demo definitiva.
