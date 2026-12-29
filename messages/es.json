@@ -542,7 +542,22 @@
       "defaultGreeting": "Hola, soy {agent}, asistente virtual de {clinic}. Esta llamada está siendo grabada para dar seguimiento a tu solicitud. ¿En qué puedo ayudarte?",
       "updatedToast": "Agente de voz actualizado.",
       "updatedVersionToast": "Agente de voz actualizado (versión {version}).",
-      "connectedToast": "Agente de voz conectado y publicado."
+      "connectedToast": "Agente de voz conectado y publicado.",
+      "testCall": "Llamada de prueba",
+      "testCallTitle": "Prueba tu agente de voz",
+      "testCallDescription": "Inicia una llamada desde este navegador. Permite el micrófono y habla como un paciente; el agente te pedirá nombre y teléfono.",
+      "testCallContext": "Agente: {agent} · {clinic}",
+      "testCallMicrophone": "El navegador pedirá permiso para usar el micrófono. El agente avisa al inicio que la llamada se graba.",
+      "testCallStart": "Iniciar llamada",
+      "testCallConnecting": "Conectando…",
+      "testCallLive": "En llamada",
+      "testCallEnd": "Terminar llamada",
+      "testCallEnded": "Llamada finalizada",
+      "testCallEndedHint": "La conversación y el resumen aparecerán en la bandeja y en la ficha del paciente.",
+      "testCallError": "No se pudo iniciar la llamada de prueba.",
+      "testCallRetry": "Reintentar",
+      "testCallClose": "Cerrar",
+      "testCallDisabled": "El agente de voz debe estar activo para probar una llamada."
     },
     "quickReplies": {
       "title": "Respuestas rápidas",

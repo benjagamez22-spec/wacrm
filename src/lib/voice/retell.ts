@@ -277,18 +277,27 @@ export async function publishRetellAgentVersion(
 
 export interface RetellWebCallResponse {
   call_id: string;
-  access_token?: string;
+  access_token: string;
+  transport?: 'gateway' | 'livekit';
+  ice_servers?: RTCIceServer[];
+  expires_at?: number;
   [key: string]: unknown;
 }
 
-/** Only used for a quick demo/test before a phone number exists. */
+export interface RetellWebCallPayload {
+  agent_id: string;
+  agent_version?: number | 'latest_published';
+  retell_llm_dynamic_variables?: Record<string, string>;
+  metadata?: Record<string, unknown>;
+}
+
+/**
+ * Server-created v3 web call. The browser joins it with the returned
+ * call id + access token (see RetellWebClient in the SDK).
+ */
 export async function createRetellWebCall(
   apiKey: string,
-  payload: {
-    agent_id: string;
-    retell_llm_dynamic_variables?: Record<string, string>;
-    metadata?: Record<string, unknown>;
-  }
+  payload: RetellWebCallPayload
 ): Promise<RetellWebCallResponse> {
-  return retellRequest<RetellWebCallResponse>(apiKey, 'POST', '/create-web-call', payload);
+  return retellRequest<RetellWebCallResponse>(apiKey, 'POST', '/v3/create-web-call', payload);
 }

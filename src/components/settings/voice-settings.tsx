@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 
 import { SettingsPanelHead } from './settings-panel-head';
+import { VoiceTestCall } from './voice-test-call';
 
 interface VoiceAgentStatus {
   connected: boolean;
@@ -238,6 +239,13 @@ export function VoiceSettings() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-2 text-xs text-muted-foreground sm:grid-cols-2">
+                <div className="flex justify-end sm:col-span-2">
+                  <VoiceTestCall
+                    agentName={status.agent_name}
+                    clinicName={status.clinic_name}
+                    disabled={!status.is_active}
+                  />
+                </div>
                 <div>
                   <span className="font-medium text-foreground">{t('agentId')}</span>{' '}
                   <span className="font-mono">{status.agent_id || '—'}</span>

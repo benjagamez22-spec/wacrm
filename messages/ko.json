@@ -1779,7 +1779,22 @@
       "defaultGreeting": "Hi, I'm {agent}, the virtual assistant at {clinic}. This call is being recorded so we can follow up on your request. How can I help you?",
       "updatedToast": "Voice agent updated.",
       "updatedVersionToast": "Voice agent updated (version {version}).",
-      "connectedToast": "Voice agent connected and published."
+      "connectedToast": "Voice agent connected and published.",
+      "testCall": "Test call",
+      "testCallTitle": "Test your voice agent",
+      "testCallDescription": "Start a call from this browser. Allow the microphone and speak like a patient; the agent will ask for your name and phone.",
+      "testCallContext": "Agent: {agent} · {clinic}",
+      "testCallMicrophone": "Your browser will ask for microphone access. The agent announces at the start that the call is recorded.",
+      "testCallStart": "Start call",
+      "testCallConnecting": "Connecting…",
+      "testCallLive": "On call",
+      "testCallEnd": "End call",
+      "testCallEnded": "Call ended",
+      "testCallEndedHint": "The conversation and summary will appear in the inbox and on the patient's record.",
+      "testCallError": "Could not start the test call.",
+      "testCallRetry": "Try again",
+      "testCallClose": "Close",
+      "testCallDisabled": "The voice agent must be active to test a call."
     },
     "quickReplies": {
       "title": "Quick replies",
