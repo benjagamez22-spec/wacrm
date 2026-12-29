@@ -87,6 +87,8 @@ export interface AccountContext {
   accountId: string;
   /** Caller's role within their account. */
   role: AccountRole;
+  /** Caller's profile name; used to decide whether the account has its own brand. */
+  profileName: string | null;
   /** Lightweight account meta — id + name. */
   account: { id: string; name: string; logo_url: string | null };
 }
@@ -116,7 +118,7 @@ export async function getCurrentAccount(): Promise<AccountContext> {
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("account_id, account_role")
+    .select("account_id, account_role, full_name")
     .eq("user_id", user.id)
     .maybeSingle();
 
@@ -168,6 +170,7 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     userId: user.id,
     accountId: data.account_id,
     role: data.account_role,
+    profileName: data.full_name ?? null,
     account: {
       id: account.id,
       name: account.name,

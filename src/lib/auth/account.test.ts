@@ -80,7 +80,11 @@ describe("getCurrentAccount", () => {
       user: { id: "user-1" },
       byTable: {
         profiles: {
-          data: { account_id: "acct-1", account_role: "owner" },
+          data: {
+            account_id: "acct-1",
+            account_role: "owner",
+            full_name: "Miguel Medina",
+          },
           error: null,
         },
         accounts: { data: { id: "acct-1", name: "Acme" }, error: null },
@@ -94,6 +98,7 @@ describe("getCurrentAccount", () => {
       userId: "user-1",
       accountId: "acct-1",
       role: "owner",
+      profileName: "Miguel Medina",
       account: { id: "acct-1", name: "Acme" },
     });
 
