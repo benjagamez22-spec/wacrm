@@ -58,8 +58,8 @@ export function DrSpiderSkin() {
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
       >
-        <div className="absolute -right-28 -top-28 size-[420px] bg-[url('/skins/dr-spider/web-corner.svg')] bg-contain bg-no-repeat opacity-30" />
-        <div className="absolute -bottom-32 -left-28 size-[420px] rotate-180 bg-[url('/skins/dr-spider/web-corner.svg')] bg-contain bg-no-repeat opacity-25" />
+        <div className="absolute -right-28 -top-28 size-[420px] bg-[url('/skins/dr-spider/web-corner.svg')] bg-contain bg-no-repeat opacity-20" />
+        <div className="absolute -bottom-32 -left-28 size-[420px] rotate-180 bg-[url('/skins/dr-spider/web-corner.svg')] bg-contain bg-no-repeat opacity-15" />
       </div>
       <div
         ref={spiderRef}

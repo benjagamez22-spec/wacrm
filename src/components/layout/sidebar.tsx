@@ -194,11 +194,18 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             title={brandName}
           >
             {account?.logo_url ? (
-              <img
-                src={account.logo_url}
-                alt=""
-                className="h-8 w-auto max-w-[150px] shrink-0 object-contain"
-              />
+              <>
+                <img
+                  src={account.logo_url}
+                  alt=""
+                  className="h-8 w-auto max-w-[150px] shrink-0 object-contain"
+                />
+                {account.skin === "dr_spider" && hasCustomAccount ? (
+                  <span className="truncate text-sm font-semibold text-foreground">
+                    {accountName}
+                  </span>
+                ) : null}
+              </>
             ) : hasCustomAccount ? (
               <>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
