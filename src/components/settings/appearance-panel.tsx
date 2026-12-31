@@ -3,6 +3,7 @@
 import { Check, Moon, Palette, SunMoon, Sun } from "lucide-react";
 
 import { useTheme } from "@/hooks/use-theme";
+import { useAuth } from "@/hooks/use-auth";
 import { MODES, THEMES, type Mode, type ThemeId } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
@@ -22,7 +23,9 @@ import { SettingsPanelHead } from "./settings-panel-head";
  */
 export function AppearancePanel() {
   const { theme, setTheme, mode, setMode } = useTheme();
+  const { account } = useAuth();
   const t = useTranslations("Settings.appearance");
+  const hasBrandSkin = !!account?.skin && account.skin !== "default";
 
   return (
     <section className="max-w-3xl animate-in fade-in-50 duration-200">
@@ -53,26 +56,38 @@ export function AppearancePanel() {
         </div>
       </div>
 
-      <div className="mt-8 space-y-4">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-          <Palette className="size-4 text-muted-foreground" />
-          {t("accentColor")}
-        </h3>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {THEMES.map((tObj) => (
-            <ThemeCard
-              key={tObj.id}
-              id={tObj.id}
-              name={tObj.name}
-              tagline={tObj.tagline}
-              swatch={tObj.swatch}
-              isActive={tObj.id === theme}
-              onPick={() => setTheme(tObj.id)}
-            />
-          ))}
+      {hasBrandSkin ? (
+        <div className="mt-8 rounded-lg border border-border bg-muted/40 p-4">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Palette className="size-4 text-muted-foreground" />
+            {t("skinControlsAccent")}
+          </h3>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            {t("skinControlsAccentHint")}
+          </p>
         </div>
-      </div>
+      ) : (
+        <div className="mt-8 space-y-4">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Palette className="size-4 text-muted-foreground" />
+            {t("accentColor")}
+          </h3>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {THEMES.map((tObj) => (
+              <ThemeCard
+                key={tObj.id}
+                id={tObj.id}
+                name={tObj.name}
+                tagline={tObj.tagline}
+                swatch={tObj.swatch}
+                isActive={tObj.id === theme}
+                onPick={() => setTheme(tObj.id)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

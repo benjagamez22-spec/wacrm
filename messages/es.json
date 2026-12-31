@@ -151,6 +151,8 @@
       "useMode": "Usar modo {mode}",
       "active": "Activo",
       "accentColor": "Color de acento",
+      "skinControlsAccent": "La skin de marca de este espacio de trabajo controla el color de acento.",
+      "skinControlsAccentHint": "Puedes seguir cambiando entre modo claro y oscuro.",
       "useTheme": "Usar tema {name}",
       "modeNames": {
         "light": "claro",
@@ -601,7 +603,13 @@
       "nameRequired": "Escribe un nombre para la marca.",
       "invalidFile": "Elige una imagen de hasta 2 MB.",
       "adminOnly": "Solo propietarios y administradores pueden cambiar la marca.",
-      "loading": "Cargando marca..."
+      "loading": "Cargando marca...",
+      "skinLabel": "Skin de marca",
+      "skinHint": "Solo propietarios y administradores pueden cambiar la personalidad visual de este espacio de trabajo.",
+      "skinDefault": "Estándar",
+      "skinDefaultDescription": "El aspecto normal de 737 Agency.",
+      "skinDrSpider": "Dr-Spider",
+      "skinDrSpiderDescription": "Telarañas tenues, paleta roja/azul y una araña original que acompaña al puntero."
     },
     "agenda": {
       "title": "Agenda y disponibilidad",

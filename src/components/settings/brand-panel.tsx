@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Loader2, Trash2, Upload } from "lucide-react";
+import { Check, Loader2, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
 import { createClient } from "@/lib/supabase/client";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/skins";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -48,15 +50,17 @@ export function BrandPanel() {
   const [pendingLogo, setPendingLogo] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [removeLogo, setRemoveLogo] = useState(false);
+  const [skin, setSkin] = useState<SkinId>(account?.skin ?? DEFAULT_SKIN);
   const [saving, setSaving] = useState(false);
 
   // Pull the saved values back when the account context refreshes.
   useEffect(() => {
     setName(account?.name ?? "");
+    setSkin(account?.skin ?? DEFAULT_SKIN);
     setPendingLogo(null);
     setRemoveLogo(false);
     setPreviewUrl(null);
-  }, [account?.id, account?.name, account?.logo_url]);
+  }, [account?.id, account?.name, account?.logo_url, account?.skin]);
 
   useEffect(() => {
     return () => {
@@ -73,7 +77,8 @@ export function BrandPanel() {
     !!account &&
     (name.trim() !== (account.name ?? "") ||
       pendingLogo !== null ||
-      removeLogo);
+      removeLogo ||
+      skin !== (account.skin ?? DEFAULT_SKIN));
 
   function pickFile(file: File | undefined) {
     if (!file) return;
@@ -132,7 +137,7 @@ export function BrandPanel() {
       const res = await fetch("/api/account", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trimmedName, logo_url: nextLogoUrl }),
+        body: JSON.stringify({ name: trimmedName, logo_url: nextLogoUrl, skin }),
       });
       if (!res.ok) {
         toast.error(t("saveFailed"));
@@ -257,6 +262,39 @@ export function BrandPanel() {
                 </p>
               </div>
 
+              <div className="space-y-3">
+                <Label className="text-foreground">{t("skinLabel")}</Label>
+                <div
+                  role="radiogroup"
+                  aria-label={t("skinLabel")}
+                  className="grid gap-3 sm:grid-cols-2"
+                >
+                  <SkinOption
+                    active={skin === "default"}
+                    title={t("skinDefault")}
+                    description={t("skinDefaultDescription")}
+                    onPick={() => setSkin("default")}
+                    disabled={disabled}
+                    preview={
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60">
+                        <span className="size-3 rounded-full bg-primary" />
+                      </span>
+                    }
+                  />
+                  <SkinOption
+                    active={skin === "dr_spider"}
+                    title={t("skinDrSpider")}
+                    description={t("skinDrSpiderDescription")}
+                    onPick={() => setSkin("dr_spider")}
+                    disabled={disabled}
+                    preview={<DrSpiderPreview />}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t("skinHint")}
+                </p>
+              </div>
+
               {!canEditSettings ? (
                 <p className="rounded-md border border-border bg-muted p-3 text-xs text-muted-foreground">
                   {t("adminOnly")}
@@ -282,5 +320,80 @@ export function BrandPanel() {
         </form>
       )}
     </section>
+  );
+}
+
+function SkinOption({
+  active,
+  title,
+  description,
+  preview,
+  onPick,
+  disabled,
+}: {
+  active: boolean;
+  title: string;
+  description: string;
+  preview: React.ReactNode;
+  onPick: () => void;
+  disabled: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onPick}
+      disabled={disabled}
+      className={cn(
+        "rounded-lg border bg-card p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-70",
+        active
+          ? "border-primary/60 ring-2 ring-primary/35"
+          : "border-border hover:border-border hover:bg-muted/40",
+      )}
+    >
+      <span className="flex items-start gap-3">
+        {preview}
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            {title}
+            {active ? (
+              <Check className="size-3.5 shrink-0 text-primary" aria-hidden />
+            ) : null}
+          </span>
+          <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+            {description}
+          </span>
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function DrSpiderPreview() {
+  return (
+    <span
+      aria-hidden
+      className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1d4ed8]"
+    >
+      <svg viewBox="0 0 40 40" className="size-8" aria-hidden>
+        <g fill="none" stroke="rgba(255,255,255,0.45)" strokeWidth="0.8">
+          <path d="M0 20h40M20 0v40M4 4l32 32M36 4L4 36" />
+          <circle cx="20" cy="20" r="7" />
+          <circle cx="20" cy="20" r="13" />
+        </g>
+        <circle cx="20" cy="22" r="4.2" fill="#d62828" />
+        <g
+          fill="none"
+          stroke="#d62828"
+          strokeLinecap="round"
+          strokeWidth="1.2"
+        >
+          <path d="M17 19l-4-3M17 22h-5M18 25l-4 4M23 19l4-3M23 22h5M22 25l4 4" />
+        </g>
+        <circle cx="18" cy="21" r="0.9" fill="#fff" />
+        <circle cx="22" cy="21" r="0.9" fill="#fff" />
+      </svg>
+    </span>
   );
 }

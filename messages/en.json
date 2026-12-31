@@ -1601,6 +1601,8 @@
       "useMode": "Use {mode} mode",
       "active": "Active",
       "accentColor": "Accent color",
+      "skinControlsAccent": "This workspace's brand skin controls the accent colour.",
+      "skinControlsAccentHint": "You can still switch between light and dark mode.",
       "useTheme": "Use {name} theme",
       "modeNames": {
         "light": "light",
@@ -1838,7 +1840,13 @@
       "nameRequired": "Enter a brand name.",
       "invalidFile": "Choose an image up to 2 MB.",
       "adminOnly": "Only owners and admins can change the brand.",
-      "loading": "Loading brand..."
+      "loading": "Loading brand...",
+      "skinLabel": "Brand skin",
+      "skinHint": "Only owners and admins can change this workspace's visual personality.",
+      "skinDefault": "Standard",
+      "skinDefaultDescription": "The normal 737 Agency look.",
+      "skinDrSpider": "Dr-Spider",
+      "skinDrSpiderDescription": "Soft webs, a red/blue palette and an original spider that follows your pointer."
     },
     "agenda": {
       "title": "Agenda & availability",
