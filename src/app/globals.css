@@ -243,3 +243,19 @@ html[data-theme="rose"] {
     text-wrap: pretty;
   }
 }
+
+/* Dr-Spider brand skin: a red/blue identity with decorative webs and an
+ * original spider companion. Neutrals stay owned by the light/dark mode
+ * tokens; only the accent family is replaced. */
+html[data-skin="dr_spider"],
+[data-skin="dr_spider"] {
+  --primary: oklch(0.58 0.23 25);
+  --primary-foreground: oklch(0.985 0 0);
+  --primary-hover: oklch(0.65 0.21 25);
+  --primary-soft: oklch(0.58 0.23 25 / 0.12);
+  --primary-soft-2: oklch(0.58 0.23 25 / 0.22);
+  --ring: oklch(0.58 0.23 25);
+  --sidebar-primary: oklch(0.58 0.23 25);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.58 0.23 25);
+}

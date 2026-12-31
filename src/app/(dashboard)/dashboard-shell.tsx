@@ -6,14 +6,16 @@ import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { PresenceHeartbeat } from "@/components/presence/presence-heartbeat";
+import { DrSpiderSkin } from "@/components/skin/dr-spider-skin";
 
 // Auth-gated dashboard shell. Extracted from the layout so the layout
 // itself can stay a server component and export metadata (noindex) —
 // client components can't export Next's metadata object.
 
 function DashboardShellInner({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, account } = useAuth();
   const router = useRouter();
+  const skin = account?.skin ?? "default";
 
   // Sidebar drawer state — only used on mobile. On lg+ the sidebar is
   // always visible and this stays at `false` (ignored by the component).
@@ -25,6 +27,18 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
       router.push("/login");
     }
   }, [user, loading, router]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (skin !== "default") {
+      root.dataset.skin = skin;
+    } else {
+      delete root.dataset.skin;
+    }
+    return () => {
+      delete root.dataset.skin;
+    };
+  }, [skin]);
 
   if (loading) {
     return (
@@ -40,10 +54,14 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
   if (!user) return null;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div
+      data-skin={skin === "dr_spider" ? "dr_spider" : undefined}
+      className="relative isolate flex h-screen overflow-hidden bg-background"
+    >
       {/* Reports this tab's online/away presence once we know a user is
           signed in. Headless — renders nothing. */}
       <PresenceHeartbeat />
+      {skin === "dr_spider" ? <DrSpiderSkin /> : null}
       <Sidebar open={sidebarOpen} onClose={closeSidebar} />
       <div className="flex flex-1 flex-col overflow-hidden">
         <Header onOpenSidebar={() => setSidebarOpen(true)} />

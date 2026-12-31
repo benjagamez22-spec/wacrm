@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Dr-Spider">
+  <defs>
+    <clipPath id="dr-spider-tile">
+      <rect x="24" y="24" width="464" height="464" rx="108" />
+    </clipPath>
+  </defs>
+
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="#FFF7EA" />
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="none" stroke="#1D4ED8" stroke-opacity="0.14" stroke-width="10" />
+
+  <g clip-path="url(#dr-spider-tile)">
+    <g fill="none" stroke="#9FB5D9" stroke-linecap="round" opacity="0.42">
+      <g stroke-width="3.5">
+        <path d="M512 0 60 220" />
+        <path d="M512 0 20 360" />
+        <path d="M512 0 190 512" />
+        <path d="M512 0 350 512" />
+        <path d="M512 0 470 512" />
+        <path d="M512 0 0 60" />
+        <path d="M512 0 0 140" />
+      </g>
+      <g stroke-width="2.5">
+        <path d="M432 0 A80 80 0 0 1 512 80" />
+        <path d="M352 0 A160 160 0 0 1 512 160" />
+        <path d="M262 0 A250 250 0 0 1 512 250" />
+        <path d="M172 0 A340 340 0 0 1 512 340" />
+        <path d="M82 0 A430 430 0 0 1 512 430" />
+      </g>
+    </g>
+
+    <g fill="none" stroke="#1D4ED8" stroke-linecap="round" stroke-width="24">
+      <path d="M188 178 C150 156 122 126 92 116" />
+      <path d="M176 226 C136 218 108 214 72 220" />
+      <path d="M184 278 C144 288 112 302 82 320" />
+      <path d="M204 350 C176 378 154 406 136 438" />
+      <path d="M324 178 C362 156 390 126 420 116" />
+      <path d="M336 226 C376 218 404 214 440 220" />
+      <path d="M328 278 C368 288 400 302 430 320" />
+      <path d="M308 350 C336 378 358 406 376 438" />
+    </g>
+
+    <ellipse cx="256" cy="326" rx="112" ry="122" fill="#C81E1E" />
+    <circle cx="256" cy="190" r="84" fill="#D62828" />
+
+    <path
+      d="M196 236 C176 298 188 370 256 392 C324 370 336 298 316 236"
+      fill="none"
+      stroke="#1D4ED8"
+      stroke-linecap="round"
+      stroke-width="18"
+    />
+    <circle cx="256" cy="392" r="28" fill="#1D4ED8" />
+    <circle cx="256" cy="392" r="13" fill="#FFF7EA" />
+
+    <circle cx="225" cy="176" r="31" fill="#FFFFFF" />
+    <circle cx="287" cy="176" r="31" fill="#FFFFFF" />
+    <circle cx="232" cy="182" r="12" fill="#111827" />
+    <circle cx="280" cy="182" r="12" fill="#111827" />
+    <circle cx="236" cy="178" r="4" fill="#FFFFFF" />
+    <circle cx="276" cy="178" r="4" fill="#FFFFFF" />
+    <path d="M234 214 Q256 232 278 214" fill="none" stroke="#FFF7EA" stroke-linecap="round" stroke-width="9" />
+  </g>
+</svg>
