@@ -9,7 +9,7 @@
 ## CatÃ¡logos
 
 - `messages/en.json` es la fuente de verdad.
-- `messages/es.json` contiene la traducciÃ³n completa (1,925 textos).
+- `messages/es.json` contiene la traducciÃ³n completa (1,991 textos).
 - `messages/ko.json` mantiene sus traducciones; las claves nuevas que no estaban traducidas se rellenaron con el valor inglÃ©s para conservar la paridad del test.
 - `src/i18n/request.ts` importa `en.json` y hace deep merge del locale seleccionado encima. Una clave ausente cae al inglÃ©s en lugar de mostrar la ruta cruda.
 - `src/i18n/messages.test.ts` verifica paridad de claves para `es` y `ko`. Si se agrega una clave a `en.json`, hay que agregarla tambiÃ©n a los otros catÃ¡logos para que el test pase.
@@ -25,14 +25,20 @@
 - Alta manual, disponibilidad, reagendado y configuraciÃ³n de Agenda (recursos, servicios y bloqueos) en espaÃ±ol.
 - Fechas: `src/lib/i18n/date-locale.ts` mapea `es`/`ko`/`en` a las locales de `date-fns`; los formateadores de inbox, agenda, notificaciones, uso de IA, automatizaciones, contactos, negocios y ejecuciones de Flujos usan el locale de la app. Los formatos con `Intl` usan `toLocaleDateString(locale, â€¦)`.
 - Datos de arranque: plantillas de Automatizaciones (nombre, descripciÃ³n y mensajes por defecto), nombres/descripciones de temas, etiquetas de moneda y embudo/etapas por defecto. La siembra de embudos para cuentas nuevas usa los textos traducidos y la cuenta actual quedÃ³ con `Embudo de ventas`.
-- VerificaciÃ³n: typecheck limpio; 16 vistas con Playwright en producciÃ³n con `lang=es`; constructor interactivo, editor de Flujos (flujo de prueba creado y eliminado), trigger de notificaciones (transacciÃ³n con rollback) y autenticaciÃ³n verificados; 1,925 textos validados con `@formatjs/icu-messageformat-parser` (0 errores). El test de autenticaciÃ³n cubriÃ³ registro (labels, placeholders y validaciones), recuperaciÃ³n, error de login, invitaciÃ³n invÃ¡lida y una invitaciÃ³n temporal real (autenticado e invitado) que se eliminÃ³ sin aceptar. La ruta de callback tiene 6/6 tests unitarios y se probÃ³ un enlace real de recuperaciÃ³n (flujo implÃ­cito) sin cambiar la contraseÃ±a; el submit de registro se interceptÃ³ para confirmar el redirect al callback. La suite completa conserva 5 fallas preexistentes ajenas a i18n (`date-utils` y `whatsapp/send`); el test de catÃ¡logos pasa.
+- VerificaciÃ³n: typecheck limpio; 16 vistas con Playwright en producciÃ³n con `lang=es`; constructor interactivo, editor de Flujos (flujo de prueba creado y eliminado), trigger de notificaciones (transacciÃ³n con rollback) y autenticaciÃ³n verificados; 1,991 textos validados con `@formatjs/icu-messageformat-parser` (0 errores). El test de autenticaciÃ³n cubriÃ³ registro (labels, placeholders y validaciones), recuperaciÃ³n, error de login, invitaciÃ³n invÃ¡lida y una invitaciÃ³n temporal real (autenticado e invitado) que se eliminÃ³ sin aceptar. La ruta de callback tiene 6/6 tests unitarios y se probÃ³ un enlace real de recuperaciÃ³n (flujo implÃ­cito) sin cambiar la contraseÃ±a; el submit de registro se interceptÃ³ para confirmar el redirect al callback. La suite completa conserva 5 fallas preexistentes ajenas a i18n (`date-utils` y `whatsapp/send`); el test de catÃ¡logos pasa.
 
 ## Pendientes conocidos
 
-- Los correos de Supabase (confirmación/recuperación) siguen en inglés: el plan gratuito con SMTP por defecto bloquea la edición de plantillas; hace falta plan de pago o SMTP propio.
-- Quedan toasts, errores y textos hardcodeados en el compositor de la bandeja (IA, grabaciÃ³n, subida), el hilo de mensajes, la configuraciÃ³n de WhatsApp, miembros/invitaciones, la ficha de contacto y algunos formularios de Flujos.
-- Algunos `aria-label`, placeholders y textos de estado siguen en inglÃ©s en formularios y controles.
-- El catÃ¡logo coreano no estÃ¡ traducido para las funciones nuevas; usa respaldo en inglÃ©s.
+- Los correos de Supabase (confirmación y recuperación) siguen en inglés: el plan gratuito con SMTP por defecto bloquea la edición de plantillas; hace falta plan de pago o SMTP propio.
+- La conversión de eventos externos de Google en citas de paciente requiere definir reglas de contacto, nombre y teléfono; hoy se importan como bloqueos.
+- Quedan algunos `aria-label`, placeholders y textos de estado en pantallas fuera de las siete superficies cubiertas (por ejemplo, difusiones, automatizaciones y otras vistas de Flujos); se aplicará el mismo patrón cuando entren en alcance.
+- El catálogo coreano no está traducido para las funciones nuevas; usa respaldo en inglés.
+
+## Actualización 2026-12-31
+
+- Se localizaron los 54 toasts/errores literales que la auditoría encontró y los atributos/texto JSX de las siete superficies del pendiente: compositor, hilo de mensajes, WhatsApp, miembros/invitaciones, ficha de contacto y formularios de Flujos.
+- Se añadieron 58 claves y los tres catálogos quedaron en 1,991 textos con paridad.
+- Se añadieron `src/i18n/toast-literals.test.ts` (escanea todos los componentes con AST de TypeScript) y `src/i18n/ui-literals.test.ts` (atributos y texto JSX en las siete superficies). Suite 752/757, con las 5 fallas preexistentes; typecheck y build correctos.
 
 ## CÃ³mo aÃ±adir texto
 
