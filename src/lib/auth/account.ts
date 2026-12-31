@@ -29,6 +29,7 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createClient } from "@/lib/supabase/server";
+import { normalizeSkin, type SkinId } from "@/lib/skins";
 import { hasMinRole, isAccountRole, type AccountRole } from "./roles";
 
 // ------------------------------------------------------------
@@ -89,8 +90,13 @@ export interface AccountContext {
   role: AccountRole;
   /** Caller's profile name; used to decide whether the account has its own brand. */
   profileName: string | null;
-  /** Lightweight account meta — id + name. */
-  account: { id: string; name: string; logo_url: string | null };
+  /** Lightweight account meta — id, name, brand and visual skin. */
+  account: {
+    id: string;
+    name: string;
+    logo_url: string | null;
+    skin: SkinId;
+  };
 }
 
 /**
@@ -151,7 +157,7 @@ export async function getCurrentAccount(): Promise<AccountContext> {
   // RLS, so it stays robust against cache staleness and older schemas.
   const { data: account, error: accountErr } = await supabase
     .from("accounts")
-    .select("id, name, logo_url")
+    .select("id, name, logo_url, skin")
     .eq("id", data.account_id)
     .maybeSingle();
 
@@ -175,6 +181,7 @@ export async function getCurrentAccount(): Promise<AccountContext> {
       id: account.id,
       name: account.name,
       logo_url: account.logo_url ?? null,
+      skin: normalizeSkin(account.skin),
     },
   };
 }

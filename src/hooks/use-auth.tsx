@@ -13,6 +13,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { normalizeSkin, type SkinId } from "@/lib/skins";
 import {
   canEditSettings as canEditSettingsFor,
   canManageMembers as canManageMembersFor,
@@ -45,6 +46,8 @@ interface AccountSummary {
   default_currency: string;
   /** Optional per-account logo URL for sidebar branding (migration 044). */
   logo_url: string | null;
+  /** Per-account visual skin (migration 047). */
+  skin: SkinId;
 }
 
 interface AuthContextValue {
@@ -173,7 +176,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .from("accounts")
             // default_currency added in migration 021; narrowed to the
             // USD fallback below for older schemas where it reads null.
-            .select("id, name, default_currency, logo_url")
+            .select("id, name, default_currency, logo_url, skin")
             .eq("id", data.account_id)
             .maybeSingle();
           if (accountErr) {
@@ -189,6 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               name: account.name,
               default_currency: account.default_currency ?? DEFAULT_CURRENCY,
               logo_url: account.logo_url ?? null,
+              skin: normalizeSkin(account.skin),
             };
           }
         }

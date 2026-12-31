@@ -23,6 +23,7 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from "@/lib/rate-limit";
+import { isSkinId, type SkinId } from "@/lib/skins";
 
 export async function GET() {
   try {
@@ -60,17 +61,26 @@ export async function PATCH(request: Request) {
         { status: 400 },
       );
     }
-    const body = rawBody as { name?: unknown; logo_url?: unknown };
+    const body = rawBody as {
+      name?: unknown;
+      logo_url?: unknown;
+      skin?: unknown;
+    };
     const hasName = Object.prototype.hasOwnProperty.call(body, "name");
     const hasLogo = Object.prototype.hasOwnProperty.call(body, "logo_url");
-    if (!hasName && !hasLogo) {
+    const hasSkin = Object.prototype.hasOwnProperty.call(body, "skin");
+    if (!hasName && !hasLogo && !hasSkin) {
       return NextResponse.json(
-        { error: "Provide 'name' and/or 'logo_url'" },
+        { error: "Provide 'name', 'logo_url' and/or 'skin'" },
         { status: 400 },
       );
     }
 
-    const update: { name?: string; logo_url?: string | null } = {};
+    const update: {
+      name?: string;
+      logo_url?: string | null;
+      skin?: SkinId;
+    } = {};
 
     if (hasName) {
       if (typeof body.name !== "string") {
@@ -134,6 +144,16 @@ export async function PATCH(request: Request) {
       }
     }
 
+    if (hasSkin) {
+      if (!isSkinId(body.skin)) {
+        return NextResponse.json(
+          { error: "'skin' must be 'default' or 'dr_spider'" },
+          { status: 400 },
+        );
+      }
+      update.skin = body.skin;
+    }
+
     // RLS allows this UPDATE because accounts_update requires
     // `is_account_member(id, 'admin')`, and requireRole already
     // guaranteed the caller is admin+.
@@ -141,7 +161,7 @@ export async function PATCH(request: Request) {
       .from("accounts")
       .update(update)
       .eq("id", ctx.accountId)
-      .select("id, name, logo_url")
+      .select("id, name, logo_url, skin")
       .single();
 
     if (error) {
