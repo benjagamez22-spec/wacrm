@@ -1,7 +1,7 @@
 # Dr-Spider Pediatría · tenant con skin original, datos y voz
 
 **Fecha:** 2026-12-30
-**Estado:** aprobado por el usuario; pendiente de implementación
+**Estado:** implementado y verificado (2026-12-31)
 **Alcance:** opción B del brainstorming (cuenta nueva + skin + agenda de demo + agente de voz propio)
 
 ## Contexto
@@ -51,8 +51,8 @@ Valores de skin: `default` y `dr_spider`.
 - **Horario:** lunes a viernes 09:00–18:00; sábado 09:00–14:00.
 - **Servicios:** Consulta pediátrica (30 min), Control de niño sano (20 min),
   Valoración inicial (40 min).
-- **Pacientes:** 6 pacientes infantiles ficticios.
-- **Citas:** 6 citas ficticias del 12 al 16 de enero de 2027.
+- **Pacientes:** 6 pacientes infantiles ficticios; Mateo Pérez se añade con la llamada de prueba que se conserva.
+- **Citas:** 6 citas ficticias base del 12 al 16 de enero de 2027; Mateo Pérez queda el 12 de enero a las 9:30.
 - **Sin Google Calendar** conectado en esta demo.
 - Los datos son de demostración y sustituibles.
 

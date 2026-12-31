@@ -164,3 +164,11 @@ con CTA “Agenda una demo”.
 Para repetir la demo se puede usar la cuenta `Clínica Vital`; no hace
 falta limpiar la cuenta principal. El guion de voz de la cuenta principal
 (agente `Sofía`) sigue disponible para la aceptación técnica.
+
+## Variante personalizada: Dr-Spider Pediatría
+
+La primera personalización de cliente es el tenant del Dr. Benjamín Garza de
+Luna: `Dr-Spider Pediatría`, con skin original de araña, logo propio, agenda
+pediátrica de ejemplo y agente `Ara`. El login sigue siendo el de agencia 737;
+la migración a su dominio se hará si compra. Runbook, credenciales privadas y
+verificación en [`docs/dr-spider.md`](dr-spider.md).
