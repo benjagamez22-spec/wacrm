@@ -48,7 +48,13 @@
       "removeDialogDesc": "¿Quitar a <bold>{name}</bold> de la cuenta? Se cerrará su sesión en esta cuenta y, la próxima vez que inicie sesión, se le asignará una cuenta personal nueva. No se elimina su inicio de sesión.",
       "cancel": "Cancelar",
       "removing": "Quitando...",
-      "removeBtn": "Quitar miembro"
+      "removeBtn": "Quitar miembro",
+      "loadMembersFailed": "No se pudieron cargar los miembros",
+      "loadInvitationsFailed": "No se pudieron cargar las invitaciones",
+      "serverUnreachable": "No se pudo contactar al servidor",
+      "updateRoleFailed": "No se pudo actualizar el rol",
+      "removeMemberFailed": "No se pudo eliminar al miembro",
+      "revokeInvitationFailed": "No se pudo revocar la invitación"
     },
     "invite": {
       "inviteCreated": "Invitación creada",
@@ -77,7 +83,9 @@
       "copied": "Enlace de invitación copiado",
       "clipboardBlocked": "Portapapeles bloqueado — copia el enlace manualmente",
       "whatsappMessage": "Únete a {accountName} con este enlace (válido por {expiresInDays} días): {url}",
-      "accountFallback": "esta cuenta"
+      "accountFallback": "esta cuenta",
+      "createInvitationFailed": "No se pudo crear la invitación",
+      "serverUnreachable": "No se pudo contactar al servidor. ¿Intentar de nuevo?"
     },
     "tagsAndFields": {
       "title": "Campos y etiquetas",
@@ -336,7 +344,29 @@
       "step4_3": "Pega la <strong class=\"text-foreground\">URL de callback del webhook</strong> de arriba",
       "step4_4": "Ingresa el mismo <strong class=\"text-foreground\">Token de verificación</strong> que configuraste aquí",
       "step4_5": "Suscribe el campo de webhook \"messages\"",
-      "metaDocs": "Documentación de la API de WhatsApp"
+      "metaDocs": "Documentación de la API de WhatsApp",
+      "loadConfigFailed": "No se pudo cargar la configuración de WhatsApp",
+      "phoneNumberIdRequired": "Falta el ID del número de teléfono",
+      "accessTokenRequired": "Falta el token de acceso para la configuración inicial",
+      "reenterAccessToken": "Vuelve a escribir el token de acceso para guardar los cambios",
+      "saveConfigFailed": "No se pudo guardar la configuración",
+      "registrationFailed": "Se guardó, pero WhatsApp no pudo registrar el número: {error}",
+      "registrationSkipped": "Credenciales guardadas y verificadas. Se omitió el registro de entrada (sin PIN); consulta el estado de registro abajo.",
+      "liveVerified": "En vivo: {name} ya puede recibir eventos.",
+      "connectedWillFlow": "WhatsApp conectado. Los eventos empezarán a llegar en un minuto.",
+      "testConnectionFailed": "La prueba de conexión falló. Revisa la red e inténtalo de nuevo.",
+      "connectionSuccessful": "Conexión de API exitosa",
+      "connectedTo": "Conectado a {name}",
+      "apiConnectionFailed": "La conexión de API falló",
+      "verifyWired": "El número está completamente conectado y WhatsApp ya entrega eventos.",
+      "verifyNotRegistered": "El número no está completamente registrado. Revisa abajo qué paso falló.",
+      "verificationUnreachable": "No se pudo contactar al endpoint de verificación.",
+      "resetFailed": "No se pudo restablecer la configuración",
+      "resetCleared": "Configuración borrada. Ya puedes volver a ingresar tus credenciales.",
+      "webhookCopied": "URL del webhook copiada al portapapeles",
+      "resetConfirm": "Esto borrará la configuración actual de WhatsApp para que puedas volver a ingresarla. ¿Continuar?",
+      "phoneNumberIdPlaceholder": "p. ej. 100234567890123",
+      "wabaIdPlaceholder": "p. ej. 100234567890456"
     },
     "apiKeys": {
       "title": "Claves de API",
@@ -847,7 +877,16 @@
         "filenamePlaceholder": "factura.pdf",
         "advanceAfterSending": "Después de enviar, avanzar a",
         "pickNextNode": "Elige el siguiente nodo…",
-        "none": "— Ninguno —"
+        "none": "— Ninguno —",
+        "fileTooLarge": "El archivo pesa {size} MB; el límite es {limit} MB.",
+        "fileUploaded": "Archivo subido.",
+        "uploadFailed": "No se pudo subir el archivo.",
+        "removeSection": "Quitar sección",
+        "replyIdPlaceholder": "p. ej. reply_id",
+        "contactFieldName": "Nombre",
+        "contactFieldEmail": "Correo",
+        "contactFieldPhone": "Teléfono",
+        "contactFieldCompany": "Empresa"
       },
       "categories": {
         "messaging": "Mensajería",
@@ -1084,7 +1123,8 @@
       "toastCustomFieldsSaved": "Campos personalizados guardados",
       "toastCustomFieldsFailed": "No se pudieron guardar los campos personalizados",
       "toastTemplateSent": "Se envió la plantilla \"{name}\"",
-      "toastTemplateFailed": "No se pudo enviar la plantilla: {reason}"
+      "toastTemplateFailed": "No se pudo enviar la plantilla: {reason}",
+      "networkError": "error de red"
     },
     "importModal": {
       "title": "Importar contactos",
@@ -1581,7 +1621,16 @@
       "selectConversation": "Selecciona una conversación",
       "selectConversationHint": "Elige una conversación a la izquierda para empezar a chatear",
       "today": "Hoy",
-      "yesterday": "Ayer"
+      "yesterday": "Ayer",
+      "sendFailed": "No se pudo enviar: {reason}",
+      "sendTemplateFailed": "No se pudo enviar la plantilla: {reason}",
+      "messageStillSending": "Espera a que el mensaje termine de enviarse",
+      "reactionFailed": "No se pudo reaccionar: {reason}",
+      "assignmentFailed": "No se pudo actualizar la asignación",
+      "networkError": "error de red",
+      "documentFallback": "Documento",
+      "customerFallback": "Cliente",
+      "you": "Tú"
     },
     "sessionTimer": {
       "expired": "Expirada",
@@ -1617,7 +1666,16 @@
       "send": "Enviar",
       "quickReplyNamePrompt": "Ponle un nombre a esta respuesta rápida:",
       "quickReplySaved": "Guardada como respuesta rápida.",
-      "quickReplySaveError": "No se pudo guardar la respuesta rápida."
+      "quickReplySaveError": "No se pudo guardar la respuesta rápida.",
+      "aiNotConfigured": "La IA todavía no está configurada; actívala en Configuración → Agente de IA.",
+      "draftFailed": "No se pudo redactar una respuesta.",
+      "assistantNoReply": "El asistente no devolvió una respuesta.",
+      "assistantUnreachable": "No se pudo contactar al asistente de IA.",
+      "fileTooLarge": "El archivo pesa {size} MB; el límite es {limit} MB.",
+      "uploadFailed": "No se pudo subir el archivo.",
+      "recordingTooLong": "La grabación es demasiado larga (más de {limit} MB).",
+      "recordingUnsupported": "La grabación de voz no es compatible con este navegador.",
+      "micUnavailable": "Se denegó el acceso al micrófono o no está disponible."
     },
     "bubble": {
       "photo": "Foto",

@@ -173,7 +173,16 @@
       "selectConversation": "Select a conversation",
       "selectConversationHint": "Choose a conversation from the left to start messaging",
       "today": "Today",
-      "yesterday": "Yesterday"
+      "yesterday": "Yesterday",
+      "sendFailed": "Failed to send: {reason}",
+      "sendTemplateFailed": "Failed to send template: {reason}",
+      "messageStillSending": "Wait for the message to finish sending",
+      "reactionFailed": "Reaction failed: {reason}",
+      "assignmentFailed": "Failed to update assignment",
+      "networkError": "network error",
+      "documentFallback": "Document",
+      "customerFallback": "Customer",
+      "you": "You"
     },
     "sessionTimer": {
       "expired": "Expired",
@@ -209,7 +218,16 @@
       "send": "Send",
       "quickReplyNamePrompt": "Name this quick reply:",
       "quickReplySaved": "Saved as a quick reply.",
-      "quickReplySaveError": "Couldn't save the quick reply."
+      "quickReplySaveError": "Couldn't save the quick reply.",
+      "aiNotConfigured": "AI isn't set up yet — enable it in Settings → AI Assistant.",
+      "draftFailed": "Couldn't draft a reply.",
+      "assistantNoReply": "The assistant didn't return a reply.",
+      "assistantUnreachable": "Couldn't reach the AI assistant.",
+      "fileTooLarge": "File is {size} MB — limit is {limit} MB.",
+      "uploadFailed": "Upload failed.",
+      "recordingTooLong": "Recording is too long (over {limit} MB).",
+      "recordingUnsupported": "Voice recording isn't supported in this browser.",
+      "micUnavailable": "Microphone access denied or unavailable."
     },
     "bubble": {
       "photo": "Photo",
@@ -418,7 +436,8 @@
       "toastCustomFieldsSaved": "Custom fields saved",
       "toastCustomFieldsFailed": "Failed to save custom fields",
       "toastTemplateSent": "Template \"{name}\" sent",
-      "toastTemplateFailed": "Failed to send template: {reason}"
+      "toastTemplateFailed": "Failed to send template: {reason}",
+      "networkError": "network error"
     },
     "importModal": {
       "title": "Import Contacts",
@@ -1136,7 +1155,16 @@
         "filenamePlaceholder": "invoice.pdf",
         "advanceAfterSending": "After sending, advance to",
         "pickNextNode": "Pick a next node…",
-        "none": "— None —"
+        "none": "— None —",
+        "fileTooLarge": "File is {size} MB — limit is {limit} MB.",
+        "fileUploaded": "File uploaded.",
+        "uploadFailed": "Upload failed.",
+        "removeSection": "Remove section",
+        "replyIdPlaceholder": "e.g. reply_id",
+        "contactFieldName": "Name",
+        "contactFieldEmail": "Email",
+        "contactFieldPhone": "Phone",
+        "contactFieldCompany": "Company"
       },
       "categories": {
         "messaging": "Messaging",
@@ -1285,7 +1313,13 @@
       "removeDialogDesc": "Remove <bold>{name}</bold> from the account? They'll be signed out of this account and given a fresh personal account on their next sign-in. Their login isn't deleted.",
       "cancel": "Cancel",
       "removing": "Removing...",
-      "removeBtn": "Remove member"
+      "removeBtn": "Remove member",
+      "loadMembersFailed": "Failed to load members",
+      "loadInvitationsFailed": "Failed to load invitations",
+      "serverUnreachable": "Could not reach the server",
+      "updateRoleFailed": "Failed to update role",
+      "removeMemberFailed": "Failed to remove member",
+      "revokeInvitationFailed": "Failed to revoke invitation"
     },
     "invite": {
       "inviteCreated": "Invite created",
@@ -1314,7 +1348,9 @@
       "copied": "Invite link copied",
       "clipboardBlocked": "Clipboard blocked — copy the link manually",
       "whatsappMessage": "Join {accountName} using this link (valid for {expiresInDays} days): {url}",
-      "accountFallback": "this account"
+      "accountFallback": "this account",
+      "createInvitationFailed": "Failed to create invitation",
+      "serverUnreachable": "Could not reach the server. Try again?"
     },
     "tagsAndFields": {
       "title": "Fields & tags",
@@ -1521,7 +1557,29 @@
       "step4_3": "Paste the <strong class=\"text-foreground\">Webhook Callback URL</strong> from above",
       "step4_4": "Enter the same <strong class=\"text-foreground\">Verify Token</strong> you set here",
       "step4_5": "Subscribe to \"messages\" webhook field",
-      "metaDocs": "WhatsApp API Documentation"
+      "metaDocs": "WhatsApp API Documentation",
+      "loadConfigFailed": "Failed to load WhatsApp configuration",
+      "phoneNumberIdRequired": "Phone Number ID is required",
+      "accessTokenRequired": "Access Token is required for initial setup",
+      "reenterAccessToken": "Please re-enter the Access Token to save changes",
+      "saveConfigFailed": "Failed to save configuration",
+      "registrationFailed": "Saved, but WhatsApp couldn't register the number: {error}",
+      "registrationSkipped": "Credentials saved and verified. Inbound registration was skipped (no PIN) — see Registration status below.",
+      "liveVerified": "Live — {name} can now receive events.",
+      "connectedWillFlow": "WhatsApp connected. Events will start flowing within a minute.",
+      "testConnectionFailed": "Connection test failed. Check network and try again.",
+      "connectionSuccessful": "API connection successful",
+      "connectedTo": "Connected to {name}",
+      "apiConnectionFailed": "API connection failed",
+      "verifyWired": "Number is fully wired — WhatsApp is delivering events.",
+      "verifyNotRegistered": "Number is not fully registered. See the checks below for which step failed.",
+      "verificationUnreachable": "Could not reach the verification endpoint.",
+      "resetFailed": "Failed to reset configuration",
+      "resetCleared": "Configuration cleared. You can now re-enter your credentials.",
+      "webhookCopied": "Webhook URL copied to clipboard",
+      "resetConfirm": "This will delete the current WhatsApp config so you can re-enter it. Continue?",
+      "phoneNumberIdPlaceholder": "e.g. 100234567890123",
+      "wabaIdPlaceholder": "e.g. 100234567890456"
     },
     "sections": {
       "overview": "Overview",
